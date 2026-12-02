@@ -726,7 +726,7 @@ function updateIuranTableScrollState(rowCount) {
     if (!wrapper) return;
 
     wrapper.classList.remove('overflow-x-auto', 'overflow-x-hidden', 'overflow-y-auto', 'overflow-y-visible', 'max-h-[560px]');
-    wrapper.classList.add('overflow-x-hidden');
+    wrapper.classList.add('overflow-x-auto', 'w-full');
 
     if (rowCount > 10) {
         wrapper.classList.add('overflow-y-auto', 'max-h-[560px]');
