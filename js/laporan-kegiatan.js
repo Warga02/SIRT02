@@ -122,7 +122,7 @@ function updateHapusAcaraVisibility() {
     }
 }
 
-function hapusAcaraKegiatan() {
+async function hapusAcaraKegiatan() {
     const isAdmin = typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'admin';
     if (!isAdmin) {
         if (typeof showToast === 'function') showToast('Akses ditolak: Hanya user Admin yang dapat menghapus acara kegiatan.', 'error');
@@ -149,8 +149,20 @@ function hapusAcaraKegiatan() {
         const dataAll = getStoredKegiatanData();
         if (dataAll[keyAcara]) {
             delete dataAll[keyAcara];
-            saveStoredKegiatanData(dataAll);
+            localStorage.setItem('rt_kegiatan_data', JSON.stringify(dataAll));
         }
+
+        if (typeof initSupabaseClient === 'function') {
+            const client = initSupabaseClient();
+            if (client) {
+                try {
+                    await client.from('kegiatan_laporan').delete().eq('periode_key', keyAcara);
+                } catch (err) {
+                    console.warn('Gagal menghapus data acara di Supabase:', err);
+                }
+            }
+        }
+        if (typeof pushToSupabase === 'function') pushToSupabase();
 
         populateAcaraDropdown();
         renderKegiatanData();
@@ -295,6 +307,7 @@ function saveKegiatanTransaksi(e) {
     const statusDefault = (jenisVal === 'pengeluaran' && !isKetuaOrAdmin) ? 'pending' : 'approved';
 
     const newItem = {
+        id: 'KEG-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
         tgl: document.getElementById('formKegiatanTanggal').value,
         jenis: jenisVal,
         nama: document.getElementById('formKegiatanNama').value,
@@ -341,7 +354,7 @@ function editKegiatanItem(index) {
     }
 }
 
-function deleteKegiatanItem(index) {
+async function deleteKegiatanItem(index) {
     if (typeof guardWritePermission === 'function' && !guardWritePermission('kegiatan')) return;
     if (confirm("Apakah Anda yakin ingin menghapus transaksi ini?")) {
         const selectElem = document.getElementById('kegiatanSelect');
@@ -349,8 +362,25 @@ function deleteKegiatanItem(index) {
         const me = selectElem.value;
         const dataAll = getStoredKegiatanData();
         if (dataAll[me] && dataAll[me][index]) {
+            const removedItem = dataAll[me][index];
+            const targetId = removedItem.id
+                ? String(removedItem.id)
+                : `${me}_${index}_${removedItem.tgl || '0'}`;
+
             dataAll[me].splice(index, 1);
-            saveStoredKegiatanData(dataAll);
+            localStorage.setItem('rt_kegiatan_data', JSON.stringify(dataAll));
+
+            if (typeof initSupabaseClient === 'function') {
+                const client = initSupabaseClient();
+                if (client) {
+                    try {
+                        await client.from('kegiatan_laporan').delete().eq('id', targetId);
+                    } catch (err) {
+                        console.warn('Gagal menghapus transaksi kegiatan di Supabase:', err);
+                    }
+                }
+            }
+            if (typeof pushToSupabase === 'function') pushToSupabase();
             renderKegiatanData();
             if (typeof showToast === 'function') showToast("Transaksi berhasil dihapus.");
         }

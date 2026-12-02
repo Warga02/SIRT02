@@ -193,7 +193,7 @@ function isInformasiAdminUser() {
     return Boolean(typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'admin');
 }
 
-function hapusInformasi(id) {
+async function hapusInformasi(id) {
     if (!isInformasiAdminUser()) {
         if (typeof showToast === 'function') {
             showToast('Akses ditolak: Hanya Admin yang dapat menghapus informasi.', 'error');
@@ -206,6 +206,10 @@ function hapusInformasi(id) {
     if (!confirm(`Hapus informasi "${item.judul}"?`)) return;
 
     dataInformasi = dataInformasi.filter(info => info.id !== id);
+    localStorage.setItem('rt_informasi', JSON.stringify(dataInformasi));
+    if (typeof deleteRecordFromSupabase === 'function') {
+        await deleteRecordFromSupabase('informasi', id);
+    }
     if (typeof saveState === 'function') saveState();
     if (typeof logUserActivity === 'function') {
         logUserActivity('Hapus Informasi', `Menghapus informasi "${item.judul}".`);

@@ -54,11 +54,15 @@ function catatArsipSurat(warga, jenis, nomor, catatan) {
     }
 }
 
-function hapusArsipSurat(id) {
+async function hapusArsipSurat(id) {
     if (typeof guardWritePermission === 'function' && !guardWritePermission('surat')) return;
     if (!Array.isArray(dataSuratArchive)) return;
     if (!window.confirm('Hapus catatan arsip surat ini?')) return;
     dataSuratArchive = dataSuratArchive.filter(item => item.id !== id);
+    localStorage.setItem('rt_surat_archive', JSON.stringify(dataSuratArchive));
+    if (typeof deleteRecordFromSupabase === 'function') {
+        await deleteRecordFromSupabase('surat_arsip', String(id));
+    }
     if (typeof saveState === 'function') saveState();
     renderArsipSuratList();
     if (typeof showToast === 'function') showToast('Catatan arsip surat dihapus.', 'info');

@@ -221,7 +221,7 @@ function isPengaduanAdminUser() {
     return Boolean(typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'admin');
 }
 
-function hapusPengaduan(id) {
+async function hapusPengaduan(id) {
     if (!isPengaduanAdminUser()) {
         if (typeof showToast === 'function') {
             showToast('Akses ditolak: Hanya Admin yang dapat menghapus pengaduan.', 'error');
@@ -234,6 +234,10 @@ function hapusPengaduan(id) {
     if (!confirm(`Hapus pengaduan "${item.subjek}" dari ${item.pelapor}?`)) return;
 
     dataPengaduan = dataPengaduan.filter(p => p.id !== id);
+    localStorage.setItem('rt_pengaduan', JSON.stringify(dataPengaduan));
+    if (typeof deleteRecordFromSupabase === 'function') {
+        await deleteRecordFromSupabase('pengaduan', id);
+    }
     if (typeof saveState === 'function') saveState();
     if (typeof logUserActivity === 'function') {
         logUserActivity('Hapus Pengaduan', `Menghapus laporan "${item.subjek}" dari ${item.pelapor}.`);

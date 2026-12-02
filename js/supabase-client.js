@@ -219,6 +219,28 @@ async function pullFromSupabase() {
     }
 }
 
+
+async function deleteRecordFromSupabase(tableName, idValue) {
+    const client = initSupabaseClient();
+    if (!client || idValue === undefined || idValue === null || idValue === '') return false;
+    try {
+        const numericId = Number(idValue);
+        const filterVal = (!Number.isNaN(numericId) && String(numericId) === String(idValue)) ? numericId : idValue;
+        const { error } = await client
+            .from(tableName)
+            .delete()
+            .eq('id', filterVal);
+        if (error) {
+            console.warn(`Gagal menghapus record ${filterVal} dari tabel ${tableName} di Supabase:`, error);
+            return false;
+        }
+        return true;
+    } catch (err) {
+        console.warn(`Terjadi kesalahan saat menghapus record dari ${tableName} di Supabase:`, err);
+        return false;
+    }
+}
+
 function pushToSupabase() {
     if (_supabasePushTimer) clearTimeout(_supabasePushTimer);
     _supabasePushTimer = setTimeout(() => {

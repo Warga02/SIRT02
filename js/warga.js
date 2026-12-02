@@ -406,13 +406,31 @@ function handleWargaSubmit(e) {
     showToast('Data warga berhasil disimpan!');
 }
 
-function deleteWarga(id) {
+async function deleteWarga(id) {
     if (typeof guardWritePermission === 'function' && !guardWritePermission('warga')) return;
     if (confirm("Apakah Anda yakin ingin menghapus data warga ini?")) {
         dataWarga = dataWarga.filter(w => w.id !== id);
         dataIuranMatrix = dataIuranMatrix.filter(i => i.wargaId !== id);
         dataArisanMatrix = dataArisanMatrix.filter(a => a.wargaId !== id);
-        saveState();
+        localStorage.setItem('rt_warga', JSON.stringify(dataWarga));
+
+        if (typeof initSupabaseClient === 'function') {
+            const client = initSupabaseClient();
+            if (client) {
+                try {
+                    await Promise.all([
+                        client.from('iuran_bulanan').delete().eq('warga_id', Number(id)),
+                        client.from('arisan_bulanan').delete().eq('warga_id', Number(id))
+                    ]);
+                } catch (err) {
+                    console.warn('Gagal menghapus data matriks warga di Supabase:', err);
+                }
+            }
+        }
+        if (typeof deleteRecordFromSupabase === 'function') {
+            await deleteRecordFromSupabase('warga', id);
+        }
+        if (typeof saveState === 'function') saveState();
         renderWargaTable();
         renderDashboardStats();
         renderKKList();

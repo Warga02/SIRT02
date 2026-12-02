@@ -350,7 +350,7 @@ function simpanEditTransaksi(e) {
     if (typeof showToast === 'function') showToast('Transaksi kas berhasil diperbarui!');
 }
 
-function hapusTransaksi(txIdOrIndex) {
+async function hapusTransaksi(txIdOrIndex) {
     if (!currentUser || currentUser.role !== 'admin') {
         if (typeof showToast === 'function') showToast('Akses ditolak: Hanya Admin yang dapat menghapus transaksi kas.', 'error');
         else alert('Akses ditolak: Hanya Admin yang dapat menghapus transaksi kas.');
@@ -364,9 +364,14 @@ function hapusTransaksi(txIdOrIndex) {
     }
     if (targetIndex < 0 || targetIndex >= jurnalKas.length) return;
 
+    const targetTx = jurnalKas[targetIndex];
     if (confirm("Apakah Anda yakin ingin menghapus catatan transaksi ini?")) {
         jurnalKas.splice(targetIndex, 1);
-        saveState();
+        localStorage.setItem('rt_jurnal_kas', JSON.stringify(jurnalKas));
+        if (targetTx && targetTx.id !== undefined && targetTx.id !== null && typeof deleteRecordFromSupabase === 'function') {
+            await deleteRecordFromSupabase('jurnal_kas', String(targetTx.id));
+        }
+        if (typeof saveState === 'function') saveState();
         renderJurnal();
         if (typeof renderLaporanKas === 'function') renderLaporanKas();
         if (typeof showToast === 'function') showToast('Catatan transaksi berhasil dihapus.');
