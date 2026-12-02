@@ -245,7 +245,7 @@
                 </header>
 
                 <!-- MAIN CONTAINER WITH SCROLL -->
-                <main class="indo-heritage-main flex-1 overflow-y-auto p-4 md:p-6">
+                <main class="indo-heritage-main flex-1 min-w-0 overflow-y-auto overflow-x-hidden p-4 md:p-6">
                     <div class="indo-heritage-motif-overlay" aria-hidden="true"></div>
 
                     <!-- 1. DASHBOARD VIEW -->
@@ -959,8 +959,8 @@
                                 </div>
                             </div>
 
-                            <div id="iuran-table-scroll-wrapper" class="overflow-x-auto overflow-y-visible">
-                                <table class="w-full text-left text-[11px] border-collapse">
+                            <div id="iuran-table-scroll-wrapper" class="w-full overflow-x-auto overflow-y-visible pb-1" style="-webkit-overflow-scrolling: touch;">
+                                <table class="w-full min-w-[820px] text-left text-[11px] border-collapse">
                                     <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
                                         <tr>
                                             <th class="py-2.5 px-1 w-8 text-center">No</th>
