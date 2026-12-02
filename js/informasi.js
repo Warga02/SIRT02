@@ -193,6 +193,12 @@ function isInformasiAdminUser() {
     return Boolean(typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'admin');
 }
 
+function _extractInformasiUploadPath(urlOrPath) {
+    if (!urlOrPath || typeof urlOrPath !== 'string') return '';
+    const match = urlOrPath.match(/\/rt-uploads\/([^?#]+)/);
+    return match ? decodeURIComponent(match[1]) : '';
+}
+
 async function hapusInformasi(id) {
     if (!isInformasiAdminUser()) {
         if (typeof showToast === 'function') {
@@ -201,15 +207,31 @@ async function hapusInformasi(id) {
         return;
     }
     if (typeof dataInformasi === 'undefined') return;
-    const item = dataInformasi.find(info => info.id === id);
+    const item = dataInformasi.find(info => String(info.id) === String(id));
     if (!item) return;
     if (!confirm(`Hapus informasi "${item.judul}"?`)) return;
 
-    dataInformasi = dataInformasi.filter(info => info.id !== id);
+    const targetId = item.id;
+    dataInformasi = dataInformasi.filter(info => String(info.id) !== String(targetId));
     localStorage.setItem('rt_informasi', JSON.stringify(dataInformasi));
+
+    let sbDeleted = true;
     if (typeof deleteRecordFromSupabase === 'function') {
-        await deleteRecordFromSupabase('informasi', id);
+        sbDeleted = await deleteRecordFromSupabase('informasi', targetId);
     }
+
+    const storagePath = _extractInformasiUploadPath(item.foto);
+    if (storagePath && typeof initSupabaseClient === 'function') {
+        const client = initSupabaseClient();
+        if (client && client.storage) {
+            try {
+                await client.storage.from('rt-uploads').remove([storagePath]);
+            } catch (err) {
+                console.warn('Gagal menghapus file lampiran informasi di Storage:', err);
+            }
+        }
+    }
+
     if (typeof saveState === 'function') saveState();
     if (typeof logUserActivity === 'function') {
         logUserActivity('Hapus Informasi', `Menghapus informasi "${item.judul}".`);
@@ -217,7 +239,11 @@ async function hapusInformasi(id) {
     renderInformasiList();
     renderDashboardInformasiList();
     if (typeof showToast === 'function') {
-        showToast('Informasi berhasil dihapus.');
+        if (sbDeleted) {
+            showToast('Informasi berhasil dihapus.');
+        } else {
+            showToast('Informasi dihapus lokal, namun gagal menghapus di Supabase (cek koneksi/RLS).', 'warning');
+        }
     }
 }
 
