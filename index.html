@@ -1,0 +1,2086 @@
+<!DOCTYPE html>
+<html lang="id" class="h-full bg-slate-50">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Informasi RT 02 / RW 02 - Dashboard & Manajemen Data Warga</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0284c7',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <!-- Google Fonts Inter & Plus Jakarta Sans -->
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Custom Stylesheet -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="h-full flex flex-col bg-slate-100 text-slate-800 antialiased overflow-x-hidden">
+
+    <!-- Container Notification Toast -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- 1. HALAMAN LOGIN TERPISAH (STANDALONE LOGIN SCREEN) -->
+    <div id="login-screen" class="min-h-screen bg-slate-900 bg-cover bg-center bg-no-repeat flex items-center justify-center p-4 relative overflow-hidden" style="background-image: url('assets/login.jpg');">
+        <!-- Overlay Gradasi Elegan Agar Form Login Tetap Kontras & Mudah Dibaca -->
+        <div class="absolute inset-0 bg-gradient-to-br from-slate-950/70 via-slate-900/55 to-sky-950/65 backdrop-blur-[2px]"></div>
+
+        <div class="w-full max-w-md civic-login-card rounded-3xl overflow-hidden z-10">
+            <!-- Header Login Resmi -->
+            <div class="civic-official-banner px-8 pt-7 pb-6 text-center text-white relative">
+                <div class="w-24 h-24 rounded-2xl mx-auto mb-3 bg-white p-1.5 shadow-xl ring-2 ring-amber-400/60 relative z-10 flex items-center justify-center">
+                    <img src="assets/logo.jpg" alt="Logo SIRT 02 / RW 02" title="Klik untuk memperbesar logo" onclick="openLogoPreviewModal(this.src, this.alt, 'RT 02 / RW 02 • Kampung ASI Desa Jati Kulon')" class="w-full h-full rounded-xl object-contain cursor-pointer hover:scale-105 transition-transform">
+                </div>
+                <h1 class="font-serif-official text-xl font-bold tracking-wide text-white relative z-10">RT 02 / RW 02 • GUYUB RUKUN</h1>
+                <p class="text-[11px] text-slate-200/90 font-medium mt-0.5 relative z-10">Kampung ASI • Desa Jati Kulon, Kec. Jati, Kab. Kudus</p>
+                <p class="text-[11px] text-amber-300 font-semibold mt-1.5 tracking-wide relative z-10">Sistem Informasi Pengelolaan RT Digital</p>
+            </div>
+
+            <!-- Form Login -->
+            <div class="p-8 space-y-6">
+                <div id="login-error" class="hidden p-3 bg-rose-50 border border-rose-200 text-rose-600 text-xs rounded-xl font-semibold text-center">
+                    Username atau password salah!
+                </div>
+
+                <form id="login-form" onsubmit="processLogin(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Username</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                            <input type="text" id="login-username" required placeholder="Masukkan username" class="w-full pl-9 pr-4 py-3 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500 font-medium transition">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Password</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                            <input type="password" id="login-password" required placeholder="••••••••" class="w-full pl-9 pr-4 py-3 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500 font-medium transition">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full py-3.5 bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs rounded-xl transition shadow-lg shadow-sky-600/25 flex items-center justify-center space-x-2">
+                        <span>Masuk ke Sistem</span>
+                        <i class="fa-solid fa-right-to-bracket text-sm"></i>
+                    </button>
+                </form>
+
+                            </div>
+        </div>
+    </div>
+
+    <!-- 2. MAIN APPLICATION APP SCREEN (HIDDEN SEBELUM LOGIN) -->
+    <div id="app-screen" class="hidden min-h-screen flex flex-col">
+        
+        <!-- TOPBAR PRINT ONLY HEADER -->
+        <div class="print-only p-6 text-center border-b-2 border-slate-900 mb-6">
+            <h1 class="text-2xl font-bold uppercase tracking-wider">RUKUN TETANGGA 02 RUKUN WARGA 02</h1>
+            <p class="text-sm text-slate-600">Kelurahan Jati Kulon, Kecamatan Jati, Kota Kudus - 12345</p>
+            <p class="text-xs text-slate-500 mt-1">Dokumen Resmi Layanan Surat Pengantar Digital</p>
+        </div>
+
+        <div class="flex flex-1 h-screen overflow-hidden">
+
+            <!-- SIDEBAR -->
+            <aside id="sidebar" class="no-print bg-slate-900 text-slate-300 w-64 flex-shrink-0 flex flex-col justify-between transition-all duration-300 absolute md:relative z-30 h-full -translate-x-full md:translate-x-0 shadow-xl">
+                <div>
+                    <!-- Brand Header -->
+                    <div class="h-16 flex items-center justify-between px-4 bg-slate-950/95 border-b border-amber-400/25">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-10 h-10 rounded-xl bg-white p-0.5 flex items-center justify-center shadow-md ring-1 ring-amber-400/60 shrink-0">
+                                <img src="assets/logo.jpg" alt="Logo RT 02" title="Klik untuk memperbesar logo" onclick="openLogoPreviewModal(this.src, this.alt, 'SIRT 02 / RW 02 • Rukun Damai Sejahtera')" class="w-full h-full rounded-lg object-contain cursor-pointer hover:scale-105 transition-transform">
+                            </div>
+                            <div>
+                                <h2 class="font-bold text-white text-sm tracking-wide leading-tight">SIRT 02 / RW 02</h2>
+                                <p class="text-[11px] text-amber-300 font-semibold tracking-wide">Guyub Rukun • Jati Kulon</p>
+                            </div>
+                        </div>
+                        <button id="close-sidebar-btn" class="md:hidden text-slate-400 hover:text-white">
+                            <i class="fa-solid fa-xmark text-xl"></i>
+                        </button>
+                    </div>
+
+                    <!-- Navigation Links -->
+                    <nav class="p-4 space-y-1 text-sm font-medium">
+                        <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-white bg-sky-600 shadow-sm transition">
+                            <i class="fa-solid fa-chart-pie w-5 text-center"></i>
+                            <span>Dashboard</span>
+                        </button>
+                        <button onclick="switchTab('warga')" id="nav-warga" class="nav-btn w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition">
+                            <i class="fa-solid fa-users w-5 text-center"></i>
+                            <span>Data Warga</span>
+                        </button>
+                        <button onclick="switchTab('kk')" id="nav-kk" class="nav-btn w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition">
+                            <i class="fa-solid fa-address-card w-5 text-center"></i>
+                            <span>Kartu Keluarga</span>
+                        </button>
+                        <button onclick="switchTab('surat')" id="nav-surat" class="nav-btn w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition">
+                            <i class="fa-solid fa-file-signature w-5 text-center"></i>
+                            <span>Layanan Surat</span>
+                        </button>
+                        <button onclick="switchTab('kas')" id="nav-kas" class="nav-btn w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition">
+                            <i class="fa-solid fa-wallet w-5 text-center"></i>
+                            <span>Kas RT</span>
+                        </button>
+                        <button onclick="switchTab('iuran')" id="nav-iuran" class="nav-btn w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition">
+                            <i class="fa-solid fa-hand-holding-dollar w-5 text-center"></i>
+                            <span>Iuran RT</span>
+                        </button>
+                        <button onclick="switchTab('arisan')" id="nav-arisan" class="nav-btn w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition">
+                            <i class="fa-solid fa-arrows-spin w-5 text-center"></i>
+                            <span>Arisan RT</span>
+                        </button>
+                        <button onclick="switchTab('pengaduan')" id="nav-pengaduan" class="nav-btn w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition">
+                            <i class="fa-solid fa-comments w-5 text-center"></i>
+                            <span>Pengaduan Warga</span>
+                        </button>
+                        <button onclick="switchTab('informasi')" id="nav-informasi" class="nav-btn w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition">
+                            <i class="fa-solid fa-circle-info w-5 text-center"></i>
+                            <span>Informasi Warga</span>
+                        </button>
+                        <button onclick="switchTab('kegiatan')" id="nav-kegiatan" class="nav-btn w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition">
+                            <i class="fa-solid fa-bullhorn w-5 text-center"></i>
+                            <span>Laporan Kegiatan</span>
+                        </button>
+                        <button onclick="switchTab('laporan-kas')" id="nav-laporan-kas" class="nav-btn w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition">
+                            <i class="fa-solid fa-file-invoice-dollar w-5 text-center"></i>
+                            <span>Laporan Kas RT</span>
+                        </button>
+                        <button onclick="switchTab('pengaturan')" id="nav-pengaturan" class="nav-btn w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition">
+                            <i class="fa-solid fa-sliders w-5 text-center"></i>
+                            <span>Pengaturan & Users</span>
+                        </button>
+                    </nav>
+                </div>
+
+                <!-- Footer User Profile & Logout -->
+                <div class="p-4 border-t border-slate-800 bg-slate-950/70 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-2 overflow-hidden">
+                            <div class="w-8 h-8 rounded-full bg-sky-600 flex items-center justify-center text-white font-bold text-xs">
+                                <i class="fa-solid fa-user-shield"></i>
+                            </div>
+                            <div class="overflow-hidden">
+                                <p id="current-user-name" class="text-xs font-bold text-white truncate">-</p>
+                                <p id="current-user-role-title" class="text-[10px] text-slate-400 truncate">-</p>
+                            </div>
+                        </div>
+                        <span id="current-user-role-badge" class="px-2 py-0.5 rounded text-[10px] font-bold bg-sky-500 text-white uppercase">-</span>
+                    </div>
+                    
+                    <button onclick="bukaModalGantiPassword()" class="w-full mt-2 py-1.5 px-3 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-lg transition flex items-center justify-center gap-1.5 border border-slate-700">
+                        <i class="fa-solid fa-key text-xs"></i>
+                        <span>Ganti Password</span>
+                    </button>
+                    <button onclick="processLogout()" class="w-full py-2 bg-rose-600/20 hover:bg-rose-600 text-rose-400 hover:text-white border border-rose-500/30 rounded-xl text-xs font-bold transition flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                        <span>Keluar / Logout</span>
+                    </button>
+                </div>
+            </aside>
+
+            <!-- MAIN CONTENT AREA -->
+            <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
+
+                <!-- NAVBAR TOPBAR -->
+                <header class="no-print h-16 bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-xs flex items-center justify-between px-4 md:px-6 z-20">
+                    <div class="flex items-center space-x-3">
+                        <button id="open-sidebar-btn" class="md:hidden p-2 text-slate-600 hover:bg-slate-100 rounded-lg">
+                            <i class="fa-solid fa-bars text-lg"></i>
+                        </button>
+                        <div>
+                            <p class="hidden sm:block text-[10px] font-bold uppercase tracking-widest text-amber-700">Sistem Administrasi Digital</p>
+                            <h1 id="page-title" class="text-base md:text-lg font-extrabold text-slate-900 tracking-tight">Dashboard Statistik</h1>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-3 shrink-0">
+                        <div class="hidden sm:block text-right leading-snug">
+                            <p class="font-serif-official text-sm font-bold bg-gradient-to-r from-slate-900 via-sky-900 to-amber-700 bg-clip-text text-transparent tracking-wide">Rukun Damai Sejahtera</p>
+                            <p class="text-[11px] font-semibold text-sky-700">RT 02 / RW 02 • Desa Jati Kulon, Kudus</p>
+                        </div>
+                        <img
+                            src="assets/logo.jpg"
+                            alt="Logo Guyub Rukun RT 02 RW 02 Jati Kulon"
+                            title="Klik untuk memperbesar logo"
+                            onclick="openLogoPreviewModal(this.src, this.alt, 'Rukun Damai Sejahtera • RT 02 / RW 02')"
+                            class="w-11 h-11 md:w-12 md:h-12 rounded-full object-contain bg-white border-2 border-amber-400/70 shadow-sm p-0.5 cursor-pointer hover:scale-105 transition-transform"
+                        />
+                    </div>
+
+                    <!-- Quick Controls -->
+                    <div id="topbar-actions" class="hidden items-center space-x-2 md:space-x-3">
+                        <button onclick="exportToCSV()" class="hidden sm:flex items-center space-x-1.5 px-3 py-1.5 text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg hover:bg-emerald-100 transition">
+                            <i class="fa-solid fa-file-excel"></i>
+                            <span>Export Excel</span>
+                        </button>
+                        <button onclick="openWargaModal()" class="flex items-center space-x-1.5 px-3.5 py-1.5 text-xs font-semibold bg-sky-600 text-white rounded-lg hover:bg-sky-700 transition shadow-sm">
+                            <i class="fa-solid fa-plus"></i>
+                            <span>Tambah Warga</span>
+                        </button>
+                    </div>
+                </header>
+
+                <!-- MAIN CONTAINER WITH SCROLL -->
+                <main class="indo-heritage-main flex-1 overflow-y-auto p-4 md:p-6">
+                    <div class="indo-heritage-motif-overlay" aria-hidden="true"></div>
+
+                    <!-- 1. DASHBOARD VIEW -->
+                    <div id="view-dashboard" class="tab-content space-y-5">
+
+                        <!-- Banner Kop Resmi Lingkungan RT 02 / RW 02 -->
+                        <div class="civic-official-banner rounded-2xl p-5 md:p-6 text-white shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4">
+                            <div class="flex items-center gap-4 relative z-10">
+                                <div>
+                                    <h2 class="font-serif-official text-lg md:text-2xl font-bold tracking-wide text-white">RUKUN TETANGGA 02 / RUKUN WARGA 02</h2>
+                                    <p class="text-xs text-slate-200/90 mt-0.5">Kampung ASI • Desa Jati Kulon, Kecamatan Jati, Kabupaten Kudus</p>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 relative z-10">
+                                <span class="px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs font-semibold text-sky-100 backdrop-blur-xs">
+                                    <i class="fa-solid fa-circle-check text-emerald-400 mr-1.5"></i>Transparansi & Pelayanan Warga
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Kartu Statistik Utama -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-5">
+                            <div class="bg-white p-4 md:p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between gap-3">
+                                <div class="min-w-0">
+                                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Warga</p>
+                                    <h3 id="stat-total-warga" class="text-2xl md:text-3xl font-extrabold text-slate-800 mt-1">0</h3>
+                                    <p class="text-[11px] text-emerald-600 mt-1 font-medium flex items-center gap-1"><i class="fa-solid fa-arrow-up text-[10px]"></i> Terdaftar di RT</p>
+                                </div>
+                                <div class="w-12 h-12 shrink-0 bg-sky-50 text-sky-600 rounded-xl flex items-center justify-center text-xl">
+                                    <i class="fa-solid fa-users"></i>
+                                </div>
+                            </div>
+
+                            <div class="bg-white p-4 md:p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between gap-3">
+                                <div class="min-w-0">
+                                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total KK</p>
+                                    <h3 id="stat-total-kk" class="text-2xl md:text-3xl font-extrabold text-slate-800 mt-1">0</h3>
+                                    <p class="text-[11px] text-slate-500 mt-1 font-medium">Kepala Keluarga</p>
+                                </div>
+                                <div class="w-12 h-12 shrink-0 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center text-xl">
+                                    <i class="fa-solid fa-house-user"></i>
+                                </div>
+                            </div>
+
+                            <div class="bg-white p-4 md:p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between gap-3">
+                                <div class="min-w-0">
+                                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Peserta Arisan</p>
+                                    <h3 id="stat-total-arisan" class="text-2xl md:text-3xl font-extrabold text-slate-800 mt-1">0</h3>
+                                    <p class="text-[11px] text-amber-600 mt-1 font-medium flex items-center gap-1"><i class="fa-solid fa-arrows-spin text-[10px]"></i> Aktif Berpartisipasi</p>
+                                </div>
+                                <div class="w-12 h-12 shrink-0 bg-amber-50 text-amber-600 rounded-xl flex items-center justify-center text-xl">
+                                    <i class="fa-solid fa-arrows-spin"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Baris Kiri-Kanan: Ringkasan Saldo Kas RT & Matriks Warga -->
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-5 items-stretch">
+                            <div id="dash-saldo-hover-wrapper"
+                                 onmouseenter="showDashSaldoSection(true)"
+                                 onmouseleave="handleDashSaldoMouseLeave()"
+                                 class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden transition-all flex flex-col justify-center">
+                                <button type="button"
+                                        id="btn-toggle-dash-saldo"
+                                        onclick="toggleDashSaldoPin()"
+                                        class="w-full px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-emerald-50/40 transition">
+                                    <div class="flex items-center gap-3 min-w-0">
+                                        <div class="w-9 h-9 shrink-0 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-base">
+                                            <i class="fa-solid fa-vault"></i>
+                                        </div>
+                                        <div class="min-w-0">
+                                            <p class="font-bold text-slate-800 text-sm">Ringkasan Saldo Kas RT</p>
+                                            <p class="text-[11px] text-slate-500 truncate">Sorot kursor atau klik untuk menampilkan rincian Saldo Kas RT, Iuran 17an & Kas Sosial</p>
+                                        </div>
+                                    </div>
+                                    <span id="dash-saldo-toggle-badge" class="px-3 py-1 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold flex items-center gap-1.5 shrink-0">
+                                        <i id="icon-dash-saldo" class="fa-solid fa-eye text-emerald-600"></i>
+                                        <span id="label-dash-saldo">Tampilkan Saldo</span>
+                                    </span>
+                                </button>
+
+                                <div id="dash-saldo-cards-panel" class="hidden px-5 pb-5 pt-3 border-t border-slate-100 bg-slate-50/40">
+                                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                                        <div class="bg-white p-4 rounded-xl border border-slate-100 shadow-xs flex items-center justify-between gap-2">
+                                            <div class="min-w-0">
+                                                <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Saldo Kas RT</p>
+                                                <h3 id="stat-dash-kas-saldo" class="text-lg xl:text-xl font-extrabold text-emerald-600 mt-1">Rp 0</h3>
+                                                <p class="text-[11px] text-slate-500 mt-0.5 font-medium">Update Bulan Ini</p>
+                                            </div>
+                                            <div class="w-10 h-10 shrink-0 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center text-lg">
+                                                <i class="fa-solid fa-vault"></i>
+                                            </div>
+                                        </div>
+
+                                        <div class="bg-white p-4 rounded-xl border-l-4 border-l-emerald-500 border border-slate-100 shadow-xs flex items-center justify-between gap-2">
+                                            <div class="min-w-0">
+                                                <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Saldo Iuran 17an</p>
+                                                <h3 id="stat-dash-card-saldo-17an" class="text-base xl:text-lg font-extrabold text-slate-800 mt-1">Rp 0</h3>
+                                            </div>
+                                            <div class="w-10 h-10 shrink-0 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center text-lg">
+                                                <i class="fa-solid fa-hand-holding-dollar"></i>
+                                            </div>
+                                        </div>
+
+                                        <div class="bg-white p-4 rounded-xl border-l-4 border-l-purple-500 border border-slate-100 shadow-xs flex items-center justify-between gap-2">
+                                            <div class="min-w-0">
+                                                <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Saldo Kas Sosial</p>
+                                                <h3 id="stat-dash-card-saldo-sosial" class="text-base xl:text-lg font-extrabold text-slate-800 mt-1">Rp 0</h3>
+                                            </div>
+                                            <div class="w-10 h-10 shrink-0 bg-purple-50 text-purple-600 rounded-xl flex items-center justify-center text-lg">
+                                                <i class="fa-solid fa-hand-holding-heart"></i>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="bg-white px-5 py-3.5 rounded-2xl border border-slate-100 shadow-sm flex items-center">
+                                <div class="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <h3 class="font-bold text-slate-800 text-sm">Matriks Warga</h3>
+                                        <p class="text-xs text-slate-500">Pilih tombol untuk membuka ringkasan matriks iuran atau arisan sesuai kebutuhan</p>
+                                    </div>
+                                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                                        <button type="button" id="btn-toggle-dash-iuran" onclick="toggleDashboardPreviewPanel('iuran')" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition flex items-center gap-2">
+                                            <i class="fa-solid fa-hand-holding-dollar"></i>
+                                            <span>Iuran</span>
+                                            <i id="icon-dash-iuran" class="fa-solid fa-chevron-down text-[10px]"></i>
+                                        </button>
+                                        <button type="button" id="btn-toggle-dash-arisan" onclick="toggleDashboardPreviewPanel('arisan')" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100 transition flex items-center gap-2">
+                                            <i class="fa-solid fa-arrows-spin"></i>
+                                            <span>Arisan</span>
+                                            <i id="icon-dash-arisan" class="fa-solid fa-chevron-down text-[10px]"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Panel Pratinjau Matriks Iuran -->
+                        <div id="dash-panel-iuran" class="hidden bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-4">
+                            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                                <div class="flex items-center gap-2.5">
+                                    <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
+                                        <i class="fa-solid fa-hand-holding-dollar"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="font-bold text-slate-800 text-base">Pratinjau Ringkasan Matriks Iuran Warga</h3>
+                                        <p class="text-xs text-slate-500">Status pembayaran iuran 17an & sosial bulanan warga RT 02</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs text-slate-500">Menampilkan 10 data iuran warga pertama:</span>
+                            </div>
+
+                            <div class="overflow-x-auto rounded-xl border border-slate-100">
+                                <table class="w-full text-left text-xs border-collapse">
+                                    <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                                        <tr>
+                                            <th class="py-2.5 px-2 w-10 text-center">No</th>
+                                            <th class="py-2.5 px-3 min-w-[170px]">Nama Warga</th>
+                                            <th class="py-2.5 px-2 w-20 text-center">Jenis</th>
+                                            <th class="py-2.5 px-1 text-center w-11">Jan</th>
+                                            <th class="py-2.5 px-1 text-center w-11">Feb</th>
+                                            <th class="py-2.5 px-1 text-center w-11">Mar</th>
+                                            <th class="py-2.5 px-1 text-center w-11">Apr</th>
+                                            <th class="py-2.5 px-1 text-center w-11">Mei</th>
+                                            <th class="py-2.5 px-1 text-center w-11">Jun</th>
+                                            <th class="py-2.5 px-1 text-center w-11">Jul</th>
+                                            <th class="py-2.5 px-1 text-center w-11">Agu</th>
+                                            <th class="py-2.5 px-1 text-center w-11">Sep</th>
+                                            <th class="py-2.5 px-1 text-center w-11">Okt</th>
+                                            <th class="py-2.5 px-1 text-center w-11">Nov</th>
+                                            <th class="py-2.5 px-1 text-center w-11">Des</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="dashboard-iuran-tbody" class="divide-y divide-slate-100 text-slate-700 font-medium">
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Panel Pratinjau Matriks Arisan -->
+                        <div id="dash-panel-arisan" class="hidden bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-4">
+                            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                                <div class="flex items-center gap-2.5">
+                                    <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center font-bold">
+                                        <i class="fa-solid fa-arrows-spin"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="font-bold text-slate-800 text-base">Pratinjau Ringkasan Matriks Arisan Warga</h3>
+                                        <p class="text-xs text-slate-500">Status pembayaran arisan bulanan warga RT 02</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs text-slate-500">Menampilkan peserta arisan terdaftar:</span>
+                            </div>
+
+                            <div class="overflow-x-auto rounded-xl border border-slate-100">
+                                <table class="w-full text-left text-xs border-collapse">
+                                    <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                                        <tr>
+                                            <th class="py-2.5 px-2 w-10 text-center">No</th>
+                                            <th class="py-2.5 px-3 min-w-[170px]">Nama Warga</th>
+                                            <th class="py-2.5 px-2 w-24 text-center">Nominal</th>
+                                            <th class="py-2.5 px-1 text-center w-11">Jan</th>
+                                            <th class="py-2.5 px-1 text-center w-11">Feb</th>
+                                            <th class="py-2.5 px-1 text-center w-11">Mar</th>
+                                            <th class="py-2.5 px-1 text-center w-11">Apr</th>
+                                            <th class="py-2.5 px-1 text-center w-11">Mei</th>
+                                            <th class="py-2.5 px-1 text-center w-11">Jun</th>
+                                            <th class="py-2.5 px-1 text-center w-11">Jul</th>
+                                            <th class="py-2.5 px-1 text-center w-11">Agu</th>
+                                            <th class="py-2.5 px-1 text-center w-11">Sep</th>
+                                            <th class="py-2.5 px-1 text-center w-11">Okt</th>
+                                            <th class="py-2.5 px-1 text-center w-11">Nov</th>
+                                            <th class="py-2.5 px-1 text-center w-11">Des</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="dashboard-arisan-tbody" class="divide-y divide-slate-100 text-slate-700 font-medium">
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Ringkasan / Pratinjau Laporan & Pengaduan Warga Status Proses di Dashboard -->
+                        <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-4">
+                            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                                <div class="flex items-center gap-2.5">
+                                    <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center font-bold">
+                                        <i class="fa-solid fa-comments"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="font-bold text-slate-800 text-base">Laporan & Pengaduan Warga (Dalam Proses)</h3>
+                                        <p class="text-xs text-slate-500">Daftar laporan pengaduan warga yang saat ini berstatus sedang diproses</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="dashboard-pengaduan-proses-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <!-- Ditampilkan secara dinamis oleh JavaScript -->
+                            </div>
+                        </div>
+
+                        <!-- Informasi & Pengumuman Warga di Dashboard (Tampil Selama 1 Bulan) -->
+                        <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-4">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                                <div class="flex items-center gap-2.5">
+                                    <div class="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center font-bold">
+                                        <i class="fa-solid fa-circle-info"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="font-bold text-slate-800 text-base">Informasi & Pengumuman Warga</h3>
+                                        <p class="text-xs text-slate-500">Informasi penting RT yang ditampilkan selama 1 bulan sejak tanggal pembuatan</p>
+                                    </div>
+                                </div>
+                                <span id="dashboard-informasi-badge" class="px-3 py-1 bg-sky-50 text-sky-700 font-bold text-xs rounded-full border border-sky-200 self-start sm:self-auto">0 Informasi Aktif</span>
+                            </div>
+
+                            <div id="dashboard-informasi-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <!-- Ditampilkan secara dinamis oleh JavaScript -->
+                            </div>
+                        </div>
+
+                    </div>
+                    <!-- 2. DATA WARGA VIEW -->
+                    <div id="view-warga" class="tab-content space-y-5 hidden">
+                        <div id="warga-filter-toolbar"></div>
+
+                        <div id="warga-table-container" class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-sm text-slate-600">
+                                    <thead class="bg-slate-50 border-b border-slate-100 text-xs text-slate-500 font-semibold uppercase tracking-wider">
+                                        <tr id="warga-table-header-row">
+                                            <th class="py-3.5 px-3 w-12 text-center">No</th>
+                                            <th class="py-3.5 px-4">Warga</th>
+                                            <th class="py-3.5 px-4">NIK & KK</th>
+                                            <th class="py-3.5 px-4">Alamat / No. Rumah</th>
+                                            <th class="py-3.5 px-4">Pekerjaan</th>
+                                            <th class="py-3.5 px-4">Status</th>
+                                            <th id="th-bansos-col" class="py-3.5 px-4 text-center hidden">Bansos</th>
+                                            <th class="py-3.5 px-4 text-center">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="warga-table-body" class="divide-y divide-slate-100">
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div id="warga-grid-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 hidden">
+                        </div>
+                    </div>
+
+                    <!-- 3. KARTU KELUARGA (KK) VIEW -->
+                    <div id="view-kk" class="tab-content space-y-5 hidden">
+                        <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                            <div>
+                                <h3 class="font-bold text-slate-800 text-base">Pengelompokan Kartu Keluarga (KK)</h3>
+                                <p class="text-xs text-slate-500">Daftar keluarga terdaftar beserta anggota keluarga masing-masing.</p>
+                            </div>
+                            <div class="flex items-center gap-3 w-full sm:w-auto">
+                                <div class="relative flex-1 sm:w-64">
+                                    <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-slate-400">
+                                        <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                                    </span>
+                                    <input type="text" id="search-kk-input" oninput="renderKKList()" placeholder="Cari No. KK, Nama, Rumah..." 
+                                        class="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500 transition">
+                                </div>
+                                <span id="total-kk-badge" class="px-3 py-1 bg-sky-50 text-sky-700 font-bold text-xs rounded-full whitespace-nowrap">0 KK</span>
+                            </div>
+                        </div>
+
+                        <div id="kk-list-container" class="space-y-4">
+                        </div>
+                    </div>
+
+                    <!-- 4. LAYANAN SURAT VIEW -->
+                    <div id="view-surat" class="tab-content space-y-6 hidden">
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                            <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-4">
+                                <h3 class="font-bold text-slate-800 text-base border-b border-slate-100 pb-3"><i class="fa-solid fa-file-circle-plus text-sky-600 mr-2"></i>Buat Surat Pengantar</h3>
+                                
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Pilih Warga</label>
+                                    <select id="surat-warga-select" onchange="populateSuratForm()" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none">
+                                        <option value="">-- Pilih Warga --</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Jenis Keperluan Surat</label>
+                                    <select id="surat-jenis" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none">
+                                        <option value="Pembuatan KTP Elektronik">Pembuatan KTP Elektronik</option>
+                                        <option value="Pengurusan Kartu Keluarga (KK)">Pengurusan Kartu Keluarga (KK)</option>
+                                        <option value="Surat Keterangan Domisili">Surat Keterangan Domisili</option>
+                                        <option value="Surat Keterangan Tidak Mampu (SKTM)">Surat Keterangan Tidak Mampu (SKTM)</option>
+                                        <option value="Surat Pengantar Nikah">Surat Pengantar Nikah</option>
+                                        <option value="Surat Keterangan Usaha (SKU)">Surat Keterangan Usaha (SKU)</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <div class="flex items-center justify-between mb-1">
+                                        <label class="block text-xs font-semibold text-slate-600">Nomor Surat RT</label>
+                                        <button type="button" onclick="terapkanNomorSuratOtomatis()" class="text-[11px] font-semibold text-sky-600 hover:text-sky-700">
+                                            <i class="fa-solid fa-rotate mr-1"></i>Nomor Otomatis
+                                        </button>
+                                    </div>
+                                    <input type="text" id="surat-nomor" value="002/RT02-RW02/X/2026" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none font-mono">
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan Tambahan / Keperluan Detail</label>
+                                    <textarea id="surat-catatan" rows="3" placeholder="Contoh: Digunakan untuk persyaratan pembuatan KTP baru di Kelurahan..." class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none"></textarea>
+                                </div>
+
+                                <button onclick="generateSuratPreview()" class="w-full py-2.5 bg-sky-600 text-white text-xs font-bold rounded-xl hover:bg-sky-700 transition shadow-sm flex items-center justify-center space-x-2">
+                                    <i class="fa-solid fa-arrows-rotate"></i>
+                                    <span>Generate Pratinjau Surat</span>
+                                </button>
+                                <button type="button" onclick="catatArsipSurat(dataWarga.find(item => item.id === parseInt(document.getElementById('surat-warga-select').value)), document.getElementById('surat-jenis').value, document.getElementById('surat-nomor').value, document.getElementById('surat-catatan').value)" class="w-full py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold text-xs rounded-xl transition flex items-center justify-center space-x-2">
+                                    <i class="fa-solid fa-box-archive"></i>
+                                    <span>Simpan ke Arsip Surat</span>
+                                </button>
+                            </div>
+
+                            <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm lg:col-span-2 relative">
+                                <div class="flex justify-between items-center mb-4 no-print border-b border-slate-100 pb-3">
+                                    <h3 class="font-bold text-slate-800 text-base">Pratinjau Surat Pengantar</h3>
+                                    <button onclick="cetakSuratPengantar()" class="px-3.5 py-1.5 bg-slate-800 text-white text-xs font-semibold rounded-lg hover:bg-slate-900 transition flex items-center space-x-2">
+                                        <i class="fa-solid fa-print"></i>
+                                        <span>Cetak / Save PDF</span>
+                                    </button>
+                                </div>
+
+                                <div id="surat-printable-area" class="p-6 md:p-8 bg-white border border-slate-200 rounded-xl font-serif text-slate-900 leading-relaxed text-sm">
+                                    <div class="text-center border-b-2 border-black pb-3 mb-6">
+                                        <h2 class="font-bold text-base md:text-lg uppercase">PENGURUS RUKUN TETANGGA 02 / RW 02</h2>
+                                        <p class="text-xs font-sans text-slate-600">KELURAHAN JATI KULON, KECAMATAN JATI, KOTA KUDUS</p>
+                                    </div>
+
+                                    <div class="text-center mb-6">
+                                        <h3 class="font-bold text-base uppercase underline tracking-wide">SURAT PENGANTAR RT</h3>
+                                        <p class="text-xs font-sans text-slate-600 mt-0.5">Nomor: <span id="prev-surat-nomor" class="font-mono">002/RT02-RW02/X/2026</span></p>
+                                    </div>
+
+                                    <p class="mb-4">Yang bertanda tangan di bawah ini Ketua RT 02 / RW 02 Kelurahan Jati Kulon, Kecamatan Jati, menerangkan dengan sebenarnya bahwa:</p>
+
+                                    <table class="w-full text-sm mb-4 font-sans space-y-1">
+                                        <tr>
+                                            <td class="w-36 py-1 text-slate-600">Nama Lengkap</td>
+                                            <td class="py-1 font-semibold" id="prev-nama">: -</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="py-1 text-slate-600">NIK</td>
+                                            <td class="py-1 font-mono" id="prev-nik">: -</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="py-1 text-slate-600">Tempat, Tgl Lahir</td>
+                                            <td class="py-1" id="prev-ttl">: -</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="py-1 text-slate-600">Jenis Kelamin</td>
+                                            <td class="py-1" id="prev-gender">: -</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="py-1 text-slate-600">Pekerjaan</td>
+                                            <td class="py-1" id="prev-pekerjaan">: -</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="py-1 text-slate-600">Alamat Rumah</td>
+                                            <td class="py-1" id="prev-alamat">: No. - , RT 02 / RW 02</td>
+                                        </tr>
+                                    </table>
+
+                                    <p class="mb-4">Orang tersebut di atas adalah benar-benar warga RT 02 / RW 02 yang berdomisili di lingkungan kami. Surat pengantar ini dibuat untuk keperluan: <strong id="prev-keperluan" class="underline">Pembuatan KTP Elektronik</strong>.</p>
+                                    <p class="mb-6 font-sans text-xs italic text-slate-600" id="prev-catatan-block">Catatan: -</p>
+
+                                    <p class="mb-12">Demikian surat pengantar ini dibuat agar dapat dipergunakan sebagaimana mestinya.</p>
+
+                                    <div class="flex justify-between items-end text-center font-sans text-xs">
+                                        <div>
+                                            <p class="mb-16">Pemohon / Warga</p>
+                                            <p class="font-bold underline" id="prev-ttd-warga">( Nama Warga )</p>
+                                        </div>
+                                        <div>
+                                            <p class="text-slate-600 mb-1">KUDUS, <span id="prev-tanggal-surat">26 Oktober 2026</span></p>
+                                            <p class="mb-16 font-semibold">Ketua RT 02 / RW 02</p>
+                                            <p class="font-bold underline">( <span class="text-ketua-rt">Budi Santoso</span> )</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    
+                        <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-3">
+                            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                                <h4 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                                    <i class="fa-solid fa-clock-rotate-left text-sky-600"></i>
+                                    <span>Riwayat Arsip Surat Diterbitkan</span>
+                                </h4>
+                            </div>
+                            <div id="surat-arsip-list" class="space-y-2"></div>
+                        </div>
+
+                    </div>
+
+
+
+                    <!-- 5. KAS RT VIEW -->
+                    <div id="view-kas" class="tab-content space-y-6 hidden">
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                            <div class="bg-white p-4 rounded-xl border-l-4 border-l-blue-500 border border-slate-200/80 shadow-sm">
+                                <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">TOTAL SALDO AKHIR</p>
+                                <h3 id="stat-total-saldo" class="text-xl font-extrabold text-slate-900 mt-1">Rp 0</h3>
+                            </div>
+                            <div class="bg-white p-4 rounded-xl border-l-4 border-l-emerald-500 border border-slate-200/80 shadow-sm">
+                                <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">SALDO IURAN 17AN</p>
+                                <h3 id="stat-saldo-17an" class="text-xl font-extrabold text-slate-900 mt-1">Rp 0</h3>
+                            </div>
+                            <div class="bg-white p-4 rounded-xl border-l-4 border-l-purple-500 border border-slate-200/80 shadow-sm">
+                                <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">SALDO KAS SOSIAL</p>
+                                <h3 id="stat-saldo-sosial" class="text-xl font-extrabold text-slate-900 mt-1">Rp 0</h3>
+                            </div>
+                            <div class="bg-white p-4 rounded-xl border-l-4 border-l-amber-500 border border-slate-200/80 shadow-sm">
+                                <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">KALENG SOSIAL (AKUMULASI)</p>
+                                <h3 id="stat-kaleng-sosial" class="text-xl font-extrabold text-slate-900 mt-1">Rp 0</h3>
+                            </div>
+                        </div>
+
+                        <div id="keuangan-saldo-ringkasan-section" class="hidden space-y-4">
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div class="bg-white p-4 md:p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
+                                    <div>
+                                        <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Saldo Kas RT</p>
+                                        <h3 id="stat-kas-saldo" class="text-xl md:text-2xl font-extrabold text-emerald-600 mt-1">Rp 0</h3>
+                                        <p class="text-[11px] text-slate-500 mt-1 font-medium">Update Bulan Ini</p>
+                                    </div>
+                                    <div class="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center text-xl">
+                                        <i class="fa-solid fa-vault"></i>
+                                    </div>
+                                </div>
+
+                                <div class="bg-white p-4 md:p-5 rounded-2xl border-l-4 border-l-emerald-500 border border-slate-100 shadow-sm flex items-center justify-between">
+                                    <div>
+                                        <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Saldo Iuran 17an</p>
+                                        <h3 id="stat-dash-saldo-17an" class="text-lg md:text-xl font-extrabold text-slate-800 mt-1">Rp 0</h3>
+                                    </div>
+                                    <div class="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center text-xl">
+                                        <i class="fa-solid fa-hand-holding-dollar"></i>
+                                    </div>
+                                </div>
+
+                                <div class="bg-white p-4 md:p-5 rounded-2xl border-l-4 border-l-purple-500 border border-slate-100 shadow-sm flex items-center justify-between">
+                                    <div>
+                                        <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Saldo Kas Sosial</p>
+                                        <h3 id="stat-dash-saldo-sosial" class="text-lg md:text-xl font-extrabold text-slate-800 mt-1">Rp 0</h3>
+                                    </div>
+                                    <div class="w-12 h-12 bg-purple-50 text-purple-600 rounded-xl flex items-center justify-center text-xl">
+                                        <i class="fa-solid fa-hand-holding-heart"></i>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="bg-white px-5 py-3.5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-wrap items-center justify-end gap-3">
+                                <button type="button" onclick="switchTab('iuran')" class="px-4 py-2 rounded-xl text-xs font-bold border border-emerald-200 bg-emerald-50/70 text-emerald-700 hover:bg-emerald-100 transition flex items-center gap-2">
+                                    <i class="fa-solid fa-hand-holding-dollar"></i>
+                                    <span>Iuran</span>
+                                    <i class="fa-solid fa-chevron-down text-[10px]"></i>
+                                </button>
+                                <button type="button" onclick="switchTab('arisan')" class="px-4 py-2 rounded-xl text-xs font-bold border border-amber-200 bg-amber-50/70 text-amber-700 hover:bg-amber-100 transition flex items-center gap-2">
+                                    <i class="fa-solid fa-arrows-spin"></i>
+                                    <span>Arisan</span>
+                                    <i class="fa-solid fa-chevron-down text-[10px]"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="form-mutasi-card" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 space-y-5">
+                            <div class="flex items-center gap-2 font-bold text-slate-800 text-base">
+                                <i class="fa-regular fa-circle-plus text-blue-600 text-lg"></i>
+                                <span>Catat Mutasi Kas Manual</span>
+                            </div>
+
+                            <form id="form-mutasi" onsubmit="simpanTransaksi(event)" class="space-y-4 text-xs">
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    <div>
+                                        <label class="block font-medium text-slate-600 mb-1">Tanggal</label>
+                                        <input type="date" id="tx-tanggal" required class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 text-slate-700 bg-white">
+                                    </div>
+                                    <div>
+                                        <label class="block font-medium text-slate-600 mb-1">Penerima Uang / Vendor / Toko</label>
+                                        <input type="text" id="tx-penerima" placeholder="Contoh: Toko Berkah Jaya / Pak Sutrisno" class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 text-slate-700">
+                                    </div>
+                                    <div>
+                                        <label class="block font-medium text-slate-600 mb-1">Uraian Keterangan Transaksi</label>
+                                        <input type="text" id="tx-keterangan" placeholder="Contoh: Pembelian Alat Kerja Bakti" required class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 text-slate-700">
+                                    </div>
+                                </div>
+
+                                <div id="transfer-rekap-mutasi-bar" class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span class="font-bold text-amber-950 flex items-center gap-1.5">
+                                            <i class="fa-solid fa-money-bill-transfer text-amber-600"></i>
+                                            <span>Ambil dari Matriks Iuran:</span>
+                                        </span>
+
+                                        <select id="mutasi-transfer-bulan" class="px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white font-semibold text-slate-800 text-xs">
+                                            <option value="jan">Januari</option>
+                                            <option value="feb">Februari</option>
+                                            <option value="mar">Maret</option>
+                                            <option value="apr">April</option>
+                                            <option value="mei">Mei</option>
+                                            <option value="jun">Juni</option>
+                                            <option value="jul">Juli</option>
+                                            <option value="agu">Agustus</option>
+                                            <option value="sep">September</option>
+                                            <option value="okt">Oktober</option>
+                                            <option value="nov">November</option>
+                                            <option value="des">Desember</option>
+                                        </select>
+
+                                        <select id="mutasi-transfer-jenis" class="px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white font-semibold text-slate-800 text-xs">
+                                            <option value="semua">Semua Pos Masuk (17an + Kaleng + Kas Sosial)</option>
+                                            <option value="17an">Hanya Iuran 17an - Masuk (+)</option>
+                                            <option value="kaleng">Hanya Kaleng Sosial - Masuk (+)</option>
+                                            <option value="sosial">Hanya Kas Sosial - Masuk (+)</option>
+                                        </select>
+                                    </div>
+
+                                    <button type="button" onclick="transferRekapKeMutasiKas()" class="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+                                        <i class="fa-solid fa-arrow-down-to-bracket"></i>
+                                        <span>Transfer ke Mutasi</span>
+                                    </button>
+                                </div>
+
+                                <div class="space-y-2 pt-1">
+                                    <label class="block font-semibold text-slate-600">Alokasi Pos Kas & Nominal Masing-Masing:</label>
+                                    
+                                    <div class="border border-slate-200 rounded-xl p-3 space-y-2 bg-slate-50/50">
+                                        <div class="flex items-center justify-between bg-white px-4 py-2 border border-slate-200 rounded-lg">
+                                            <span class="font-medium text-slate-700">Iuran 17an - Masuk (+)</span>
+                                            <input type="number" data-pos="iuran_17an_masuk" placeholder="Rp 0" class="input-nominal text-right border-0 outline-none text-slate-700 font-medium placeholder-slate-400 w-40">
+                                        </div>
+                                        <div class="flex items-center justify-between bg-white px-4 py-2 border border-slate-200 rounded-lg">
+                                            <span class="font-medium text-slate-700">Iuran 17an - Keluar (-)</span>
+                                            <input type="number" data-pos="iuran_17an_keluar" placeholder="Rp 0" class="input-nominal text-right border-0 outline-none text-slate-700 font-medium placeholder-slate-400 w-40">
+                                        </div>
+                                        <div class="flex items-center justify-between bg-white px-4 py-2 border border-slate-200 rounded-lg">
+                                            <span class="font-medium text-slate-700">Kaleng Sosial - Masuk (+)</span>
+                                            <input type="number" data-pos="kaleng_sosial_masuk" placeholder="Rp 0" class="input-nominal text-right border-0 outline-none text-slate-700 font-medium placeholder-slate-400 w-40">
+                                        </div>
+                                        <div class="flex items-center justify-between bg-white px-4 py-2 border border-slate-200 rounded-lg">
+                                            <span class="font-medium text-slate-700">Kas Sosial - Masuk (+)</span>
+                                            <input type="number" data-pos="kas_sosial_masuk" placeholder="Rp 0" class="input-nominal text-right border-0 outline-none text-slate-700 font-medium placeholder-slate-400 w-40">
+                                        </div>
+                                        <div class="flex items-center justify-between bg-white px-4 py-2 border border-slate-200 rounded-lg">
+                                            <span class="font-medium text-slate-700">Kas Sosial - Keluar (-)</span>
+                                            <input type="number" data-pos="kas_sosial_keluar" placeholder="Rp 0" class="input-nominal text-right border-0 outline-none text-slate-700 font-medium placeholder-slate-400 w-40">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <button type="submit" class="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl transition flex items-center justify-center gap-2 text-sm shadow-md shadow-blue-600/20">
+                                    <i class="fa-solid fa-check"></i> Posting Transaksi
+                                </button>
+                            </form>
+                        </div>
+
+                        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 space-y-4">
+                            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-200 pb-3">
+                                <div class="flex items-center gap-2 font-bold text-slate-800 text-base">
+                                    <i class="fa-solid fa-table-cells text-slate-700"></i>
+                                    <span>Jurnal Kas Umum (Semua Transaksi)</span>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <label class="text-xs font-bold text-slate-600 uppercase">Filter Tahun Kas:</label>
+                                    <select id="kas-filter-tahun" onchange="renderJurnal()" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:ring-2 focus:ring-sky-500 outline-none">
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-xs text-left border-collapse min-w-[950px]">
+                                    <thead>
+                                        <tr class="bg-slate-50 border-y border-slate-200 text-slate-600 font-bold">
+                                            <th class="py-3 px-3 text-center w-10">No</th>
+                                            <th class="py-3 px-3 w-24">Tanggal</th>
+                                            <th class="py-3 px-3">Keterangan</th>
+                                            <th class="py-3 px-3 text-right text-emerald-600">17an (M)</th>
+                                            <th class="py-3 px-3 text-right text-rose-500">17an (K)</th>
+                                            <th class="py-3 px-3 text-right font-extrabold text-slate-900">S. 17an</th>
+                                            <th class="py-3 px-3 text-right text-purple-600">Kaleng Sosial (M)</th>
+                                            <th class="py-3 px-3 text-right text-emerald-600">Sosial (M)</th>
+                                            <th class="py-3 px-3 text-right text-rose-500">Sosial (K)</th>
+                                            <th class="py-3 px-3 text-right font-extrabold text-slate-900">S. Sosial</th>
+                                            <th class="py-3 px-3 text-right font-extrabold text-blue-600 bg-blue-50/30">Total Saldo</th>
+                                            <th class="py-3 px-3 text-center w-24">Persetujuan RT</th>
+                                            <th class="py-3 px-3 text-center w-20">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tabel-jurnal-body" class="divide-y divide-slate-100 text-slate-700">
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 6. IURAN RT VIEW -->
+                    <div id="view-iuran" class="tab-content space-y-5 hidden">
+                        <div class="flex justify-end mb-2">
+                            <button onclick="createNewYearData()" class="px-4 py-2 bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-semibold rounded-xl shadow-xs transition flex items-center space-x-2">
+                                <i class="fa-regular fa-copy"></i>
+                                <span>Buat Master Data Tahun Berikutnya</span>
+                            </button>
+                        </div>
+
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+                            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-slate-200 pb-3">
+                                <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                                    <div class="flex items-center space-x-2">
+                                        <i class="fa-solid fa-users text-slate-700 text-lg"></i>
+                                        <div>
+                                            <h3 class="font-bold text-slate-800 text-lg">Data Matriks Iuran Warga</h3>
+                                            <p class="text-xs text-slate-500">Matriks pencatatan status iuran bulanan warga RT 02</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center space-x-2 sm:ml-4">
+                                        <label class="text-xs font-bold text-slate-600 uppercase">Tahun:</label>
+                                        <select id="iuran-filter-tahun" onchange="renderIuranTable()" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-sky-700 focus:ring-2 focus:ring-sky-500 outline-none">
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="flex flex-wrap items-center gap-2.5 w-full md:w-auto justify-end">
+                                    <div class="relative w-full sm:w-64">
+                                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                                        <input type="text" id="iuran-search" oninput="renderIuranTable()" placeholder="Cari nama warga..." class="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500 transition">
+                                    </div>
+                                    <button onclick="openIuranPesertaModal()" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-semibold transition flex items-center space-x-1.5 shadow-sm">
+                                        <i class="fa-solid fa-user-plus"></i>
+                                        <span>Tambah Peserta Iuran</span>
+                                    </button>
+                                    <div class="relative inline-block" data-io-dropdown>
+                                        <button type="button" onclick="toggleIODropdown('iuran-io-menu', event)" class="px-3 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 rounded-xl text-xs font-semibold transition flex items-center space-x-1.5">
+                                            <i class="fa-solid fa-file-excel"></i>
+                                            <span>Export / Import</span>
+                                            <i class="fa-solid fa-chevron-down text-[10px] opacity-75"></i>
+                                        </button>
+                                        <div id="iuran-io-menu" class="hidden absolute right-0 mt-1.5 w-44 bg-white border border-slate-200 rounded-xl shadow-lg py-1 z-30">
+                                            <button type="button" onclick="closeAllIODropdowns(); exportIuranExcel()" class="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 flex items-center space-x-2 transition">
+                                                <i class="fa-solid fa-file-export text-emerald-600 w-4"></i>
+                                                <span>Export Excel / CSV</span>
+                                            </button>
+                                            <button type="button" onclick="closeAllIODropdowns(); triggerImportIuranCSV()" class="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 hover:bg-sky-50 hover:text-sky-700 flex items-center space-x-2 transition">
+                                                <i class="fa-solid fa-file-import text-sky-600 w-4"></i>
+                                                <span>Import Excel / CSV</span>
+                                            </button>
+                                            <button type="button" onclick="downloadCSVTemplate('iuran')" class="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-600 hover:bg-slate-50 flex items-center space-x-2 transition border-t border-slate-100">
+                                                <i class="fa-solid fa-download text-slate-400 w-4"></i>
+                                                <span>Unduh Template CSV</span>
+                                            </button>
+                                        </div>
+                                        <input type="file" id="import-iuran-file" accept=".csv,text/csv" class="hidden" onchange="importIuranFromCSV(event)">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="iuran-table-scroll-wrapper" class="overflow-x-hidden overflow-y-visible">
+                                <table class="w-full text-left text-[11px] border-collapse">
+                                    <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                                        <tr>
+                                            <th class="py-2.5 px-1 w-8 text-center">No</th>
+                                            <th class="py-2.5 px-2 w-36">Nama Warga</th>
+                                            <th class="py-2.5 px-1 w-11 text-center">Jenis</th>
+                                            <th class="py-2.5 px-0.5 text-center">Jan</th>
+                                            <th class="py-2.5 px-0.5 text-center">Feb</th>
+                                            <th class="py-2.5 px-0.5 text-center">Mar</th>
+                                            <th class="py-2.5 px-0.5 text-center">Apr</th>
+                                            <th class="py-2.5 px-0.5 text-center">Mei</th>
+                                            <th class="py-2.5 px-0.5 text-center">Jun</th>
+                                            <th class="py-2.5 px-0.5 text-center">Jul</th>
+                                            <th class="py-2.5 px-0.5 text-center">Agu</th>
+                                            <th class="py-2.5 px-0.5 text-center">Sep</th>
+                                            <th class="py-2.5 px-0.5 text-center">Okt</th>
+                                            <th class="py-2.5 px-0.5 text-center">Nov</th>
+                                            <th class="py-2.5 px-0.5 text-center">Des</th>
+                                            <th class="py-2.5 px-2 whitespace-nowrap text-center">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="iuran-table-body" class="divide-y divide-slate-100 text-slate-700 font-medium">
+                                    </tbody>
+                                    <tfoot class="font-bold text-[11px]">
+                                        <tr class="bg-emerald-50/70 text-emerald-800 border-t border-emerald-200">
+                                            <td colspan="3" class="py-2.5 px-2 text-center font-bold">Iuran 17an (Bulanan)</td>
+                                            <td id="17-jan" class="py-2.5 px-0.5 text-center break-words">Rp 0</td>
+                                            <td id="17-feb" class="py-2.5 px-0.5 text-center break-words">Rp 0</td>
+                                            <td id="17-mar" class="py-2.5 px-0.5 text-center break-words">Rp 0</td>
+                                            <td id="17-apr" class="py-2.5 px-0.5 text-center break-words">Rp 0</td>
+                                            <td id="17-mei" class="py-2.5 px-0.5 text-center break-words">Rp 0</td>
+                                            <td id="17-jun" class="py-2.5 px-0.5 text-center break-words">Rp 0</td>
+                                            <td id="17-jul" class="py-2.5 px-0.5 text-center break-words">Rp 0</td>
+                                            <td id="17-agu" class="py-2.5 px-0.5 text-center break-words">Rp 0</td>
+                                            <td id="17-sep" class="py-2.5 px-0.5 text-center break-words">Rp 0</td>
+                                            <td id="17-okt" class="py-2.5 px-0.5 text-center break-words">Rp 0</td>
+                                            <td id="17-nov" class="py-2.5 px-0.5 text-center break-words">Rp 0</td>
+                                            <td id="17-des" class="py-2.5 px-0.5 text-center break-words">Rp 0</td>
+                                            <td></td>
+                                        </tr>
+                                        <tr class="bg-purple-50/70 text-purple-800 border-t border-purple-200">
+                                            <td colspan="3" class="py-2.5 px-2 text-center font-bold">Iuran Sosial (Bulanan)</td>
+                                            <td id="sosial-jan" class="py-2.5 px-0.5 text-center break-words">Rp 0</td>
+                                            <td id="sosial-feb" class="py-2.5 px-0.5 text-center break-words">Rp 0</td>
+                                            <td id="sosial-mar" class="py-2.5 px-0.5 text-center break-words">Rp 0</td>
+                                            <td id="sosial-apr" class="py-2.5 px-0.5 text-center break-words">Rp 0</td>
+                                            <td id="sosial-mei" class="py-2.5 px-0.5 text-center break-words">Rp 0</td>
+                                            <td id="sosial-jun" class="py-2.5 px-0.5 text-center break-words">Rp 0</td>
+                                            <td id="sosial-jul" class="py-2.5 px-0.5 text-center break-words">Rp 0</td>
+                                            <td id="sosial-agu" class="py-2.5 px-0.5 text-center break-words">Rp 0</td>
+                                            <td id="sosial-sep" class="py-2.5 px-0.5 text-center break-words">Rp 0</td>
+                                            <td id="sosial-okt" class="py-2.5 px-0.5 text-center break-words">Rp 0</td>
+                                            <td id="sosial-nov" class="py-2.5 px-0.5 text-center break-words">Rp 0</td>
+                                            <td id="sosial-des" class="py-2.5 px-0.5 text-center break-words">Rp 0</td>
+                                            <td></td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 7. ARISAN RT VIEW -->
+                    <div id="view-arisan" class="tab-content space-y-5 hidden">
+                        <div class="flex justify-between items-center mb-2">
+                            <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                                <div class="flex items-center space-x-2">
+                                    <i class="fa-solid fa-arrows-spin text-amber-600 text-lg"></i>
+                                    <div>
+                                        <h3 class="font-bold text-slate-800 text-lg">Matriks Arisan RT</h3>
+                                        <p class="text-xs text-slate-500">Pencatatan status pembayaran arisan bulanan warga RT 02</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center space-x-2 sm:ml-4">
+                                    <label class="text-xs font-bold text-slate-600 uppercase">Tahun:</label>
+                                    <select id="arisan-filter-tahun" onchange="renderArisanTable()" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-amber-700 focus:ring-2 focus:ring-amber-500 outline-none">
+                                    </select>
+                                </div>
+                            </div>
+                            <button onclick="openArisanPesertaModal()" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-xl shadow-xs transition flex items-center space-x-2">
+                                <i class="fa-solid fa-user-plus"></i>
+                                <span>Tambah Peserta Arisan</span>
+                            </button>
+                        </div>
+
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+                            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-slate-200 pb-3">
+                                <span id="arisan-total-badge" class="px-3 py-1 bg-amber-50 text-amber-700 font-bold text-xs rounded-full border border-amber-100">0 Peserta</span>
+
+                                <div class="flex flex-wrap items-center gap-2.5 w-full md:w-auto justify-end">
+                                    <div class="relative w-full sm:w-64">
+                                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                                        <input type="text" id="arisan-search" oninput="renderArisanTable()" placeholder="Cari nama warga..." class="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500 transition">
+                                    </div>
+                                    <div class="relative inline-block" data-io-dropdown>
+                                        <button type="button" onclick="toggleIODropdown('arisan-io-menu', event)" class="px-3 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 rounded-xl text-xs font-semibold transition flex items-center space-x-1.5">
+                                            <i class="fa-solid fa-file-excel"></i>
+                                            <span>Export / Import</span>
+                                            <i class="fa-solid fa-chevron-down text-[10px] opacity-75"></i>
+                                        </button>
+                                        <div id="arisan-io-menu" class="hidden absolute right-0 mt-1.5 w-44 bg-white border border-slate-200 rounded-xl shadow-lg py-1 z-30">
+                                            <button type="button" onclick="closeAllIODropdowns(); exportArisanExcel()" class="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 flex items-center space-x-2 transition">
+                                                <i class="fa-solid fa-file-export text-emerald-600 w-4"></i>
+                                                <span>Export Excel / CSV</span>
+                                            </button>
+                                            <button type="button" onclick="closeAllIODropdowns(); triggerImportArisanCSV()" class="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 hover:bg-sky-50 hover:text-sky-700 flex items-center space-x-2 transition">
+                                                <i class="fa-solid fa-file-import text-sky-600 w-4"></i>
+                                                <span>Import Excel / CSV</span>
+                                            </button>
+                                            <button type="button" onclick="downloadCSVTemplate('arisan')" class="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-600 hover:bg-slate-50 flex items-center space-x-2 transition border-t border-slate-100">
+                                                <i class="fa-solid fa-download text-slate-400 w-4"></i>
+                                                <span>Unduh Template CSV</span>
+                                            </button>
+                                        </div>
+                                        <input type="file" id="import-arisan-file" accept=".csv,text/csv" class="hidden" onchange="importArisanFromCSV(event)">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-xs border-collapse">
+                                    <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                                        <tr>
+                                            <th class="py-3 px-2 w-10 text-center">No</th>
+                                            <th class="py-3 px-3 min-w-[170px]">Nama Warga</th>
+                                            <th class="py-3 px-2 w-24 text-center">Nominal</th>
+                                            <th class="py-3 px-1 text-center w-12">Jan</th>
+                                            <th class="py-3 px-1 text-center w-12">Feb</th>
+                                            <th class="py-3 px-1 text-center w-12">Mar</th>
+                                            <th class="py-3 px-1 text-center w-12">Apr</th>
+                                            <th class="py-3 px-1 text-center w-12">Mei</th>
+                                            <th class="py-3 px-1 text-center w-12">Jun</th>
+                                            <th class="py-3 px-1 text-center w-12">Jul</th>
+                                            <th class="py-3 px-1 text-center w-12">Agu</th>
+                                            <th class="py-3 px-1 text-center w-12">Sep</th>
+                                            <th class="py-3 px-1 text-center w-12">Okt</th>
+                                            <th class="py-3 px-1 text-center w-12">Nov</th>
+                                            <th class="py-3 px-1 text-center w-12">Des</th>
+                                            <th class="py-3 px-2 text-center w-20">Dapat Giliran</th>
+                                            <th class="py-3 px-2 text-center w-32">Tgl Giliran</th>
+                                            <th class="py-3 px-2 w-12 text-center">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="arisan-table-body" class="divide-y divide-slate-100 text-slate-700 font-medium">
+                                    </tbody>
+                                    <tfoot class="font-bold text-xs">
+                                        <tr class="bg-amber-50/70 text-amber-900 border-t border-amber-200">
+                                            <td colspan="3" class="py-3 px-4 text-center font-bold">Total Arisan (Bulanan)</td>
+                                            <td id="arisan-jan" class="py-3 px-1 text-center">Rp 0</td>
+                                            <td id="arisan-feb" class="py-3 px-1 text-center">Rp 0</td>
+                                            <td id="arisan-mar" class="py-3 px-1 text-center">Rp 0</td>
+                                            <td id="arisan-apr" class="py-3 px-1 text-center">Rp 0</td>
+                                            <td id="arisan-mei" class="py-3 px-1 text-center">Rp 0</td>
+                                            <td id="arisan-jun" class="py-3 px-1 text-center">Rp 0</td>
+                                            <td id="arisan-jul" class="py-3 px-1 text-center">Rp 0</td>
+                                            <td id="arisan-agu" class="py-3 px-1 text-center">Rp 0</td>
+                                            <td id="arisan-sep" class="py-3 px-1 text-center">Rp 0</td>
+                                            <td id="arisan-okt" class="py-3 px-1 text-center">Rp 0</td>
+                                            <td id="arisan-nov" class="py-3 px-1 text-center">Rp 0</td>
+                                            <td id="arisan-des" class="py-3 px-1 text-center">Rp 0</td>
+                                            <td id="arisan-giliran-count" class="py-3 px-2 text-center text-emerald-700">0 Orang</td>
+                                            <td></td>
+                                            <td></td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 8. PENGADUAN WARGA VIEW -->
+                    <div id="view-pengaduan" class="tab-content space-y-6 hidden">
+                        <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                            <div>
+                                <h3 class="font-bold text-slate-800 text-base">Kotak Pengaduan & Aspirasi Warga</h3>
+                                <p class="text-xs text-slate-500">Pantau dan tindak lanjuti keluhan atau laporan dari warga sekitar.</p>
+                            </div>
+                            <button onclick="togglePengaduanForm()" class="px-3.5 py-2 bg-sky-600 text-white text-xs font-semibold rounded-xl hover:bg-sky-700 transition">
+                                <i class="fa-solid fa-plus mr-1.5"></i> Buat Pengaduan Baru
+                            </button>
+                        </div>
+
+                        <div id="pengaduan-form-card" class="bg-white p-5 rounded-2xl border border-sky-100 shadow-sm hidden space-y-3">
+                            <h4 class="font-bold text-slate-800 text-sm">Form Laporan / Pengaduan Warga</h4>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <input type="text" id="pengaduan-pelapor" placeholder="Nama Pelapor" class="px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none">
+                                <input type="text" id="pengaduan-subjek" placeholder="Subjek Keluhan (misal: Lampu Jalan Padam)" class="px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none">
+                            </div>
+                            <textarea id="pengaduan-isi" rows="3" placeholder="Detail pengaduan atau lokasi spesifik..." class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none"></textarea>
+                            <div class="space-y-2">
+                                <label class="block text-xs font-semibold text-slate-600">Lampiran Foto / Gambar (Opsional)</label>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <input type="file" id="pengaduan-foto-input" accept="image/*" onchange="handlePengaduanFotoChange(event)" class="block text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-sky-50 file:text-sky-700 hover:file:bg-sky-100">
+                                    <button type="button" id="pengaduan-foto-clear-btn" onclick="clearPengaduanFoto()" class="hidden px-2.5 py-1 text-[11px] font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg border border-rose-200">Hapus Foto</button>
+                                </div>
+                                <div id="pengaduan-foto-preview-wrap" class="hidden pt-1">
+                                    <img id="pengaduan-foto-preview" src="" alt="Pratinjau Lampiran Pengaduan" class="w-full max-w-md h-auto rounded-xl border border-slate-200 block">
+                                </div>
+                            </div>
+                            <div class="flex justify-end space-x-2">
+                                <button onclick="togglePengaduanForm()" class="px-3 py-1.5 text-xs text-slate-600 bg-slate-100 rounded-lg">Batal</button>
+                                <button onclick="savePengaduan()" class="px-4 py-1.5 text-xs text-white bg-sky-600 rounded-lg font-semibold">Kirim Pengaduan</button>
+                            </div>
+                        </div>
+
+                        <div id="pengaduan-list-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        </div>
+                    </div>
+
+                    <!-- 8B. INFORMASI WARGA VIEW -->
+                    <div id="view-informasi" class="tab-content space-y-6 hidden">
+                        <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                            <div>
+                                <h3 class="font-bold text-slate-800 text-base">Papan Informasi & Pengumuman Warga</h3>
+                                <p class="text-xs text-slate-500">Setiap informasi yang dibuat otomatis tampil di Dashboard selama 1 bulan sejak tanggal pembuatan.</p>
+                            </div>
+                            <button onclick="toggleInformasiForm()" class="px-3.5 py-2 bg-sky-600 text-white text-xs font-semibold rounded-xl hover:bg-sky-700 transition">
+                                <i class="fa-solid fa-plus mr-1.5"></i> Buat Informasi Baru
+                            </button>
+                        </div>
+
+                        <div id="informasi-form-card" class="bg-white p-5 rounded-2xl border border-sky-100 shadow-sm hidden space-y-3">
+                            <h4 class="font-bold text-slate-800 text-sm">Form Informasi / Pengumuman Baru</h4>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <input type="text" id="informasi-judul" placeholder="Judul Informasi / Pengumuman" class="px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none">
+                                <select id="informasi-kategori" class="px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none">
+                                    <option value="Pengumuman">Pengumuman</option>
+                                    <option value="Kegiatan RT">Kegiatan RT</option>
+                                    <option value="Keamanan & Ketertiban">Keamanan & Ketertiban</option>
+                                    <option value="Sosial & Kesehatan">Sosial & Kesehatan</option>
+                                </select>
+                            </div>
+                            <textarea id="informasi-isi" rows="3" placeholder="Tulis detail informasi untuk warga RT 02..." class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none"></textarea>
+                            <div class="space-y-2">
+                                <label class="block text-xs font-semibold text-slate-600">Lampiran Gambar / Poster (Opsional)</label>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <input type="file" id="informasi-foto-input" accept="image/*" onchange="handleInformasiFotoChange(event)" class="block text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-sky-50 file:text-sky-700 hover:file:bg-sky-100">
+                                    <button type="button" id="informasi-foto-clear-btn" onclick="clearInformasiFoto()" class="hidden px-2.5 py-1 text-[11px] font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg border border-rose-200">Hapus Gambar</button>
+                                </div>
+                                <div id="informasi-foto-preview-wrap" class="hidden pt-1">
+                                    <img id="informasi-foto-preview" src="" alt="Pratinjau Lampiran Informasi" class="w-full max-w-md h-auto rounded-xl border border-slate-200 block">
+                                </div>
+                            </div>
+                            <div class="flex justify-end space-x-2">
+                                <button onclick="toggleInformasiForm()" class="px-3 py-1.5 text-xs text-slate-600 bg-slate-100 rounded-lg">Batal</button>
+                                <button onclick="saveInformasi()" class="px-4 py-1.5 text-xs text-white bg-sky-600 rounded-lg font-semibold">Publikasikan Informasi</button>
+                            </div>
+                        </div>
+
+                        <div id="informasi-list-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        </div>
+                    </div>
+
+
+                    <!-- 9. PENGATURAN & USER MANAGEMENT VIEW -->
+                                        <!-- Tab Laporan Kegiatan -->
+                    <div id="view-kegiatan" class="tab-content space-y-6 hidden">
+                        <!-- Control Panel & Pilihan Acara -->
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+                            <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 flex-1">
+                                <div>
+                                    <div class="flex items-center justify-between mb-1 gap-3">
+                                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500">Pilih Acara Kegiatan</label>
+                                        <div class="flex items-center gap-2">
+                                            <button onclick="openAcaraModal()" type="button" class="text-xs text-sky-600 hover:text-sky-700 font-bold">
+                                                <i class="fa-solid fa-plus-circle"></i> Acara Baru
+                                            </button>
+                                            <span id="separator-hapus-acara" class="text-slate-300">|</span>
+                                            <button id="btn-hapus-acara" onclick="hapusAcaraKegiatan()" type="button" class="text-xs text-rose-600 hover:text-rose-700 font-bold">
+                                                <i class="fa-solid fa-trash-can"></i> Hapus Acara
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <select id="kegiatanSelect" onchange="renderKegiatanData()" class="w-full md:w-80 px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-800 font-semibold focus:ring-2 focus:ring-sky-500 focus:outline-none">
+                                    </select>
+                                </div>
+                                
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <div class="relative inline-block" data-io-dropdown>
+                                    <button type="button" onclick="toggleIODropdown('kegiatan-io-menu', event)" class="px-3.5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl flex items-center space-x-2 shadow-sm transition">
+                                        <i class="fa-solid fa-file-excel text-sm"></i>
+                                        <span>Export / Import</span>
+                                        <i class="fa-solid fa-chevron-down text-[10px] opacity-80"></i>
+                                    </button>
+                                    <div id="kegiatan-io-menu" class="hidden absolute right-0 mt-1.5 w-44 bg-white border border-slate-200 rounded-xl shadow-lg py-1 z-30">
+                                        <button type="button" onclick="closeAllIODropdowns(); downloadKegiatanCSV()" class="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 flex items-center space-x-2 transition">
+                                            <i class="fa-solid fa-file-export text-emerald-600 w-4"></i>
+                                            <span>Export CSV / Excel</span>
+                                        </button>
+                                        <button type="button" onclick="closeAllIODropdowns(); triggerImportKegiatanCSV()" class="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 hover:bg-sky-50 hover:text-sky-700 flex items-center space-x-2 transition">
+                                            <i class="fa-solid fa-file-import text-sky-600 w-4"></i>
+                                            <span>Import CSV / Excel</span>
+                                        </button>
+                                        <button type="button" onclick="downloadCSVTemplate('kegiatan')" class="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-600 hover:bg-slate-50 flex items-center space-x-2 transition border-t border-slate-100">
+                                            <i class="fa-solid fa-download text-slate-400 w-4"></i>
+                                            <span>Unduh Template CSV</span>
+                                        </button>
+                                    </div>
+                                    <input type="file" id="import-kegiatan-file" accept=".csv,text/csv" class="hidden" onchange="importKegiatanFromCSV(event)">
+                                </div>
+                                <button onclick="cetakPDFKegiatan()" class="px-3.5 py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs rounded-xl flex items-center space-x-2 shadow-sm transition">
+                                    <i class="fa-solid fa-print text-sm"></i>
+                                    <span>Cetak PDF</span>
+                                </button>
+                                <button onclick="openKegiatanModal()" class="px-3.5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl flex items-center space-x-2 shadow-sm transition">
+                                    <i class="fa-solid fa-plus text-sm"></i>
+                                    <span>Tambah Transaksi</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Ringkasan Stat Cards -->
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                            <div class="bg-emerald-600 text-white p-5 rounded-2xl shadow-sm flex justify-between items-center">
+                                <div>
+                                    <p class="text-xs font-semibold text-emerald-100 uppercase tracking-wider">Total Donasi / Pemasukan</p>
+                                    <h3 id="statKegiatanPemasukan" class="text-2xl font-extrabold mt-1">Rp 0</h3>
+                                </div>
+                                <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center text-white text-2xl">
+                                    <i class="fa-solid fa-hand-holding-dollar"></i>
+                                </div>
+                            </div>
+                            <div class="bg-rose-600 text-white p-5 rounded-2xl shadow-sm flex justify-between items-center">
+                                <div>
+                                    <p class="text-xs font-semibold text-rose-100 uppercase tracking-wider">Total Pengeluaran Dana</p>
+                                    <h3 id="statKegiatanPengeluaran" class="text-2xl font-extrabold mt-1">Rp 0</h3>
+                                </div>
+                                <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center text-white text-2xl">
+                                    <i class="fa-solid fa-receipt"></i>
+                                </div>
+                            </div>
+                            <div class="bg-sky-600 text-white p-5 rounded-2xl shadow-sm flex justify-between items-center">
+                                <div>
+                                    <p class="text-xs font-semibold text-sky-100 uppercase tracking-wider">Sisa Saldo Kegiatan</p>
+                                    <h3 id="statKegiatanSaldo" class="text-2xl font-extrabold mt-1">Rp 0</h3>
+                                </div>
+                                <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center text-white text-2xl">
+                                    <i class="fa-solid fa-wallet"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tabel Donasi & Pengeluaran -->
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <!-- Pemasukan -->
+                            <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex flex-col">
+                                <div class="p-4 bg-emerald-50 border-b border-emerald-100 flex justify-between items-center">
+                                    <div class="flex items-center space-x-2 text-emerald-800 font-bold">
+                                        <i class="fa-solid fa-circle-arrow-down text-emerald-600"></i>
+                                        <span>Pemasukan / Donasi Warga & Sponsor</span>
+                                    </div>
+                                    <span class="text-xs bg-emerald-200 text-emerald-800 font-bold px-2.5 py-1 rounded-full">Pemasukan</span>
+                                </div>
+                                <div class="overflow-x-auto flex-1">
+                                    <table class="w-full text-sm text-left">
+                                        <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                                            <tr>
+                                                <th class="p-3">Tanggal</th>
+                                                <th class="p-3">Donatur / Sumber</th>
+                                                <th class="p-3">Keterangan</th>
+                                                <th class="p-3 text-right">Jumlah</th>
+                                                <th class="p-3 text-center w-24">Aksi</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="tableKegiatanPemasukan" class="divide-y divide-slate-100 text-slate-700">
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Pengeluaran -->
+                            <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex flex-col">
+                                <div class="p-4 bg-rose-50 border-b border-rose-100 flex justify-between items-center">
+                                    <div class="flex items-center space-x-2 text-rose-800 font-bold">
+                                        <i class="fa-solid fa-circle-arrow-up text-rose-600"></i>
+                                        <span>Rincian Pengeluaran Dana</span>
+                                    </div>
+                                    <span class="text-xs bg-rose-200 text-rose-800 font-bold px-2.5 py-1 rounded-full">Pengeluaran</span>
+                                </div>
+                                <div class="overflow-x-auto flex-1">
+                                    <table class="w-full text-sm text-left">
+                                        <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                                            <tr>
+                                                <th class="p-3">Tanggal</th>
+                                                <th class="p-3">Penerima</th>
+                                                <th class="p-3">Keterangan</th>
+                                                <th class="p-3 text-right">Jumlah</th>
+                                                <th class="p-3 text-center">Status RT</th>
+                                                <th class="p-3 text-center w-28">Aksi</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="tableKegiatanPengeluaran" class="divide-y divide-slate-100 text-slate-700">
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+<div id="view-laporan-kas" class="tab-content space-y-6 hidden">
+                        <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+                            <div>
+                                <h3 class="font-bold text-slate-800 text-base flex items-center gap-2">
+                                    <i class="fa-solid fa-file-invoice-dollar text-emerald-600"></i>
+                                    <span>Laporan Pertanggungjawaban Kas RT</span>
+                                </h3>
+                                <p class="text-xs text-slate-500 mt-0.5">Rekapitulasi pemasukan, pengeluaran, dan saldo akhir Kas 17-an & Kas Sosial (transaksi berstatus Disetujui).</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <select id="lapkas-filter-tahun" onchange="renderLaporanKas()" class="px-3 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500">
+                                    <option value="semua">Semua Tahun</option>
+                                    <option value="2026" selected>Tahun 2026</option>
+                                    <option value="2027">Tahun 2027</option>
+                                    <option value="2028">Tahun 2028</option>
+                                </select>
+                                <select id="lapkas-filter-pos" onchange="renderLaporanKas()" class="px-3 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500">
+                                    <option value="semua">Semua Pos</option>
+                                    <option value="Kas 17-an">Kas 17-an</option>
+                                    <option value="Kas Sosial">Kas Sosial</option>
+                                    <option value="Kaleng Sosial">Kaleng Sosial</option>
+                                </select>
+                                <input type="text" id="lapkas-search" oninput="renderLaporanKas()" placeholder="Cari uraian / tanggal..." class="px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500">
+                                <select id="lapkas-filter-bulan" onchange="renderLaporanKas()" class="px-3 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500">
+                                    <option value="semua">Semua Bulan (Tahunan)</option>
+                                    <option value="01">Januari</option>
+                                    <option value="02">Februari</option>
+                                    <option value="03">Maret</option>
+                                    <option value="04">April</option>
+                                    <option value="05">Mei</option>
+                                    <option value="06">Juni</option>
+                                    <option value="07">Juli</option>
+                                    <option value="08">Agustus</option>
+                                    <option value="09">September</option>
+                                    <option value="10">Oktober</option>
+                                    <option value="11">November</option>
+                                    <option value="12">Desember</option>
+                                </select>
+                                <button type="button" onclick="exportLaporanKasCSV()" class="px-3.5 py-2 bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 rounded-xl text-xs font-bold flex items-center gap-1.5 transition">
+                                    <i class="fa-solid fa-file-excel"></i>
+                                    <span>Export CSV / Excel</span>
+                                </button>
+                                <button type="button" onclick="cetakLaporanKas()" class="px-3.5 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
+                                    <i class="fa-solid fa-print"></i>
+                                    <span>Cetak Laporan</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                            <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm">
+                                <p class="text-[11px] font-semibold text-slate-400 uppercase">Saldo Awal Periode</p>
+                                <p id="lapkas-saldo-awal" class="text-lg font-extrabold text-slate-800 mt-1">Rp 0</p>
+                            </div>
+                            <div class="bg-white p-4 rounded-2xl border border-emerald-100 shadow-sm">
+                                <p class="text-[11px] font-semibold text-emerald-600 uppercase">Total Pemasukan</p>
+                                <p id="lapkas-total-masuk" class="text-lg font-extrabold text-emerald-600 mt-1">Rp 0</p>
+                            </div>
+                            <div class="bg-white p-4 rounded-2xl border border-rose-100 shadow-sm">
+                                <p class="text-[11px] font-semibold text-rose-600 uppercase">Total Pengeluaran</p>
+                                <p id="lapkas-total-keluar" class="text-lg font-extrabold text-rose-600 mt-1">Rp 0</p>
+                            </div>
+                            <div class="bg-gradient-to-br from-sky-600 to-blue-700 p-4 rounded-2xl text-white shadow-sm">
+                                <p class="text-[11px] font-semibold text-sky-100 uppercase">Saldo Akhir Kas RT</p>
+                                <p id="lapkas-saldo-akhir" class="text-lg font-extrabold mt-1">Rp 0</p>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                            <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-100 font-bold text-xs text-slate-700 uppercase tracking-wider">
+                                Rekapitulasi Per Pos Anggaran Kas
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-xs text-left border-collapse">
+                                    <thead class="bg-slate-50/70 text-slate-600 border-b border-slate-200">
+                                        <tr>
+                                            <th class="py-2.5 px-4">Pos Keuangan</th>
+                                            <th class="py-2.5 px-4 text-right">Saldo Awal</th>
+                                            <th class="py-2.5 px-4 text-right text-emerald-700">Pemasukan</th>
+                                            <th class="py-2.5 px-4 text-right text-rose-700">Pengeluaran</th>
+                                            <th class="py-2.5 px-4 text-right font-bold">Saldo Akhir</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="lapkas-rekap-pos-body" class="divide-y divide-slate-100 font-medium"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                            <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-100 flex justify-between items-center">
+                                <span class="font-bold text-xs text-slate-700 uppercase tracking-wider">Rincian Mutasi Kas RT</span>
+                                <span id="lapkas-periode-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-700">Tahun 2026</span>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-xs text-left border-collapse">
+                                    <thead class="bg-slate-50/70 text-slate-600 border-b border-slate-200">
+                                        <tr>
+                                            <th class="py-3 px-3 text-center w-10">No</th>
+                                            <th class="py-3 px-3">Tanggal</th>
+                                            <th class="py-3 px-3">Uraian / Keterangan</th>
+                                            <th class="py-3 px-3">Pos Kas</th>
+                                            <th class="py-3 px-3 text-right text-emerald-700">Pemasukan</th>
+                                            <th class="py-3 px-3 text-right text-rose-700">Pengeluaran</th>
+                                            <th class="py-3 px-3 text-right font-bold">Saldo Berjalan</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="lapkas-detail-body" class="divide-y divide-slate-100"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+<div id="view-pengaturan" class="tab-content space-y-6 hidden">
+                        <!-- BACKUP & RESTORE DATA SISTEM -->
+                        <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm max-w-2xl space-y-4">
+                            <div class="border-b border-slate-100 pb-3">
+                                <h3 class="font-bold text-slate-800 text-base flex items-center gap-2">
+                                    <i class="fa-solid fa-database text-indigo-600"></i>
+                                    <span>Backup & Restore Snapshot Data (JSON)</span>
+                                </h3>
+                                <p class="text-xs text-slate-500 mt-0.5">Simpan cadangan seluruh data aplikasi (Warga, KK, Kas, Iuran, Arisan, Kegiatan, Pengaturan & Akun) atau pulihkan dari file JSON.</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-3">
+                                <button type="button" onclick="exportSystemBackupJSON()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition flex items-center gap-2 shadow-sm">
+                                    <i class="fa-solid fa-file-arrow-down"></i>
+                                    <span>Download Backup JSON</span>
+                                </button>
+                                <button type="button" onclick="triggerRestoreSystemJSON()" class="px-4 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold rounded-xl transition flex items-center gap-2">
+                                    <i class="fa-solid fa-file-arrow-up"></i>
+                                    <span>Restore Backup JSON</span>
+                                </button>
+                                <input type="file" id="restore-system-json-file" accept=".json,application/json" class="hidden" onchange="restoreSystemFromJSON(event)">
+                            </div>
+                        </div>
+
+
+                        <!-- USER MANAGEMENT TABLE CARD -->
+                        <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm space-y-4">
+                            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-100 pb-4">
+                                <div>
+                                    <h3 class="font-bold text-slate-800 text-base flex items-center gap-2">
+                                        <i class="fa-solid fa-users-gear text-sky-600"></i>
+                                        <span>Manajemen Akun Login & Hak Akses (RBAC)</span>
+                                    </h3>
+                                    <p class="text-xs text-slate-500 mt-0.5">Kelola akun login untuk Admin, Ketua RT, Bendahara, Sekretaris, dan Warga.</p>
+                                </div>
+                                <button onclick="openUserModal()" class="px-3.5 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl transition flex items-center gap-2 shadow-sm">
+                                    <i class="fa-solid fa-user-plus"></i>
+                                    <span>Tambah User Login</span>
+                                </button>
+                            </div>
+
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-xs border-collapse">
+                                    <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                                        <tr>
+                                            <th class="py-3 px-3 w-10 text-center">No</th>
+                                            <th class="py-3 px-3">Nama Lengkap</th>
+                                            <th class="py-3 px-3">Username</th>
+                                            <th class="py-3 px-3">Hak Akses / Peran</th>
+                                            <th class="py-3 px-3">Terhubung Data Warga</th>
+                                            <th class="py-3 px-3 text-center w-28">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="user-table-body" class="divide-y divide-slate-100 font-medium">
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- PENGATURAN UMUM RT -->
+                        <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm max-w-2xl space-y-6">
+                            <h3 class="font-bold text-slate-800 text-base border-b border-slate-100 pb-3"><i class="fa-solid fa-gear text-slate-600 mr-2"></i>Pengaturan Sistem Informasi RT</h3>
+                            
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Wilayah RT / RW</label>
+                                    <input type="text" id="setting-wilayah" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-sky-500 font-medium">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nomor / Nama RT (Contoh: RT 02)</label>
+                                    <input type="text" id="setting-rt" placeholder="RT 02" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-sky-500 font-medium">
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Ketua RT</label>
+                                    <input type="text" id="setting-ketua" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-sky-500 font-medium">
+                                </div>
+
+                                <button onclick="saveGeneralSettings()" class="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl transition shadow-sm flex items-center gap-2">
+                                    <i class="fa-solid fa-floppy-disk"></i>
+                                    <span>Simpan Pengaturan</span>
+                                </button>
+
+                                <div class="pt-4 border-t border-slate-100">
+                                    <h4 class="font-bold text-xs text-slate-700 mb-2">Manajemen Data Sistem</h4>
+                                    <p class="text-xs text-slate-500 mb-3">Klik tombol <strong>Reset Data</strong> dan tunggu hitungan mundur 5 detik untuk menghapus seluruh data (warga, kas, iuran, arisan, surat, pengaduan, informasi, kegiatan, dan log) hingga kosong bersih.</p>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <button id="btn-reset-data" type="button" onclick="resetDataToDefault()" class="px-4 py-2 bg-rose-50 text-rose-600 border border-rose-200 text-xs font-bold rounded-xl hover:bg-rose-100 transition flex items-center space-x-2">
+                                            <i id="icon-reset-data" class="fa-solid fa-trash-can"></i>
+                                            <span id="label-reset-data">Reset Data</span>
+                                        </button>
+                                        <button id="btn-cancel-reset-data" type="button" onclick="cancelResetDataCountdown()" class="hidden px-3 py-2 bg-slate-100 text-slate-600 border border-slate-200 text-xs font-semibold rounded-xl hover:bg-slate-200 transition">
+                                            Batal
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </main>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL EDIT / TAMBAH USER LOGIN -->
+    <div id="modal-user" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden my-8">
+            <div class="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                <h3 id="modal-user-title" class="font-bold text-slate-800 text-sm">Tambah User Login Baru</h3>
+                <button onclick="closeUserModal()" class="text-slate-400 hover:text-slate-600">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            
+            <form id="user-modal-form" onsubmit="handleUserSubmit(event)" class="p-5 space-y-4 text-xs">
+                <input type="hidden" id="user-modal-id">
+                
+                <div>
+                    <label class="block font-semibold text-slate-600 mb-1">Nama Pengguna / Pejabat</label>
+                    <select id="user-modal-name" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-sky-500 font-medium">
+                        <option value="">-- Pilih Nama dari Daftar Warga --</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-600 mb-1">Username</label>
+                        <input type="text" id="user-modal-username" required placeholder="username" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-sky-500 font-mono">
+                    </div>
+
+                    <div>
+                        <label class="block font-semibold text-slate-600 mb-1">Password</label>
+                        <input type="password" id="user-modal-password" required placeholder="••••••••" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-sky-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-semibold text-slate-600 mb-1">Hak Akses / Peran (Role)</label>
+                    <select id="user-modal-role" required onchange="toggleWargaSelectInUserModal()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-sky-500 font-bold text-slate-700">
+                        <option value="admin">Super Admin (Akses Penuh)</option>
+                        <option value="ketua">Ketua RT (Approval & Manajemen Data)</option>
+                        <option value="bendahara">Bendahara (Manajemen Kas, Iuran & Arisan)</option>
+                        <option value="sekretaris">Sekretaris (Layanan Surat & Data Warga)</option>
+                        <option value="warga">Warga (View Only & Pengaduan)</option>
+                    </select>
+                </div>
+
+                <div id="user-modal-warga-container" class="hidden">
+                    <label class="block font-semibold text-slate-600 mb-1">Hubungkan Dengan Data Warga</label>
+                    <select id="user-modal-warga" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-sky-500">
+                        <option value="">-- Pilih Warga --</option>
+                    </select>
+                </div>
+
+                
+                <!-- HAK AKSES PER HALAMAN (WRITE, READ, HIDDEN) DENGAN CHECKBOX -->
+                <div class="mt-4 pt-3 border-t border-slate-200">
+                    <label class="block font-bold text-slate-800 text-xs uppercase tracking-wider mb-2 flex items-center justify-between">
+                        <span>Hak Akses Halaman (Page Permissions)</span>
+                        <span class="text-[10px] text-slate-500 font-normal">Centang opsi (Bisa kombinasi)</span>
+                    </label>
+                    <div class="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-xs max-h-64 overflow-y-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200 sticky top-0 z-10">
+                                <tr>
+                                    <th class="py-2.5 px-3">Page</th>
+                                    <th class="py-2.5 px-2 text-center bg-sky-50 text-sky-800 w-16">Write</th>
+                                    <th class="py-2.5 px-2 text-center bg-amber-50 text-amber-800 w-16">Read</th>
+                                    <th class="py-2.5 px-2 text-center bg-rose-50 text-rose-800 w-16">Hidden</th>
+                                </tr>
+                            </thead>
+                            <tbody id="user-modal-perms-tbody" class="divide-y divide-slate-100">
+                                <!-- Populated dynamically by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="pt-3 border-t border-slate-100 flex justify-end space-x-2">
+                    <button type="button" onclick="closeUserModal()" class="px-4 py-2 font-semibold text-slate-600 bg-slate-100 rounded-xl hover:bg-slate-200">Batal</button>
+                    <button type="submit" class="px-5 py-2 font-bold text-white bg-sky-600 hover:bg-sky-700 rounded-xl shadow-sm">Simpan User</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL EDIT IURAN WARGA -->
+    <div id="modal-edit-iuran" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center hidden">
+        <div class="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl border border-slate-100 space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                <h3 class="font-bold text-slate-800 flex items-center gap-2 text-sm"><i class="fa-solid fa-pen-to-square text-amber-500"></i> Edit Kategori Iuran Warga</h3>
+                <button onclick="closeModalEditIuran()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form id="form-edit-iuran" onsubmit="saveEditIuranWarga(event)" class="space-y-4">
+                <input type="hidden" id="edit-iuran-warga-id">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap Warga</label>
+                    <input type="text" id="edit-iuran-nama" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-sky-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Jenis Kategori Iuran Baru</label>
+                    <select id="edit-iuran-jenis" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-sky-500 outline-none font-medium">
+                        <option value="10">Jenis 10 (Normal Rp10.000 / 17an 5k & Sosial 5k)</option>
+                        <option value="5">Jenis 5 (Khusus Sosial Rp5.000)</option>
+                        <option value="60">Jenis 60 (Perum Rp60.000 / 17an 30k & Sosial 30k)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Mulai Perubahan Berlaku Pada Bulan</label>
+                    <select id="edit-iuran-mulai-bulan" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-sky-500 outline-none font-medium text-slate-700">
+                        <option value="jan">Januari</option>
+                        <option value="feb">Februari</option>
+                        <option value="mar">Maret</option>
+                        <option value="apr">April</option>
+                        <option value="mei">Mei</option>
+                        <option value="jun">Juni</option>
+                        <option value="jul">Juli</option>
+                        <option value="agu">Agustus</option>
+                        <option value="sep">September</option>
+                        <option value="okt">Oktober</option>
+                        <option value="nov">November</option>
+                        <option value="des">Desember</option>
+                    </select>
+                    <p class="text-[11px] text-slate-400 mt-1">Bulan-bulan sebelum bulan pilihan ini akan tetap menggunakan jenis tarif lama yang sudah dibayarkan.</p>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModalEditIuran()" class="px-4 py-2 bg-slate-100 text-slate-600 text-xs font-semibold rounded-xl hover:bg-slate-200">Batal</button>
+                    <button type="submit" class="px-4 py-2 bg-sky-600 text-white text-xs font-bold rounded-xl hover:bg-sky-700 transition">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL TAMBAH PESERTA IURAN -->
+    <div id="modal-iuran-peserta" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden my-8">
+            <div class="p-4 border-b border-slate-100 flex justify-between items-center bg-sky-50">
+                <h3 class="font-bold text-sky-900 text-sm"><i class="fa-solid fa-user-plus mr-1.5"></i>Tambah Peserta Iuran Warga</h3>
+                <button onclick="closeIuranPesertaModal()" class="text-slate-400 hover:text-slate-600">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            
+            <form id="iuran-modal-form" onsubmit="handleAddIuranPeserta(event)" class="p-5 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Pilih Warga</label>
+                    <select id="iuran-modal-warga-select" required class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none">
+                        <option value="">-- Pilih Warga Dari Data --</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Kategori/Nominal Iuran Awal</label>
+                    <select id="iuran-modal-jenis" required class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none font-medium">
+                        <option value="10">Jenis 10 (Normal Rp10.000 / 17an 5k & Sosial 5k)</option>
+                        <option value="5">Jenis 5 (Khusus Sosial Rp5.000)</option>
+                        <option value="60">Jenis 60 (Perum Rp60.000 / 17an 30k & Sosial 30k)</option>
+                    </select>
+                </div>
+
+                <div class="flex justify-end space-x-2 pt-3 border-t border-slate-100 mt-4">
+                    <button type="button" onclick="closeIuranPesertaModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-semibold transition">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-semibold shadow-sm transition">
+                        Simpan Peserta
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL TAMBAH PESERTA ARISAN -->
+    <div id="modal-arisan-peserta" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden my-8">
+            <div class="p-4 border-b border-slate-100 flex justify-between items-center bg-amber-50">
+                <h3 class="font-bold text-amber-900 text-sm"><i class="fa-solid fa-user-plus mr-1.5"></i>Tambah Peserta Arisan RT</h3>
+                <button onclick="closeArisanPesertaModal()" class="text-slate-400 hover:text-slate-600">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            
+            <form id="arisan-modal-form" onsubmit="handleAddArisanPeserta(event)" class="p-5 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Pilih Warga</label>
+                    <select id="arisan-modal-warga-select" required class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none">
+                        <option value="">-- Pilih Warga Dari Data --</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nominal Arisan per Bulan (Rp)</label>
+                    <input type="number" id="arisan-modal-nominal" required min="1000" value="5000" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none font-mono">
+                </div>
+
+                <div class="pt-3 border-t border-slate-100 flex justify-end space-x-2">
+                    <button type="button" onclick="closeArisanPesertaModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 bg-slate-100 rounded-xl hover:bg-slate-200">Batal</button>
+                    <button type="submit" class="px-5 py-2 text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 rounded-xl shadow-sm">Simpan Peserta</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL FORM EDIT / ADD WARGA -->
+    <div id="modal-warga" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="p-4 px-6 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                <h3 id="modal-warga-title" class="font-bold text-slate-800 text-base">Tambah Data Warga</h3>
+                <button onclick="closeWargaModal()" class="text-slate-400 hover:text-slate-600 text-lg">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="warga-form" onsubmit="handleWargaSubmit(event)" class="p-6 overflow-y-auto space-y-4">
+                <input type="hidden" id="warga-id">
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">NIK (16 Digit)</label>
+                        <input type="text" id="form-nik" required maxlength="16" pattern="[0-9]{16}" placeholder="3171012345670001" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none font-mono">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Nomor Kartu Keluarga (KK)</label>
+                        <input type="text" id="form-kk" required maxlength="16" pattern="[0-9]{16}" placeholder="3171019876540002" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none font-mono">
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap</label>
+                        <input type="text" id="form-nama" required placeholder="Ahmad Subagja" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Tempat, Tanggal Lahir</label>
+                        <input type="text" id="form-ttl" required placeholder="Jakarta, 12 Mei 1988" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Jenis Kelamin</label>
+                        <select id="form-gender" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none">
+                            <option value="Laki-laki">Laki-laki</option>
+                            <option value="Perempuan">Perempuan</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Agama</label>
+                        <select id="form-agama" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none font-medium">
+                            <option value="Islam">Islam</option>
+                            <option value="Kristen">Kristen</option>
+                            <option value="Katolik">Katolik</option>
+                            <option value="Hindu">Hindu</option>
+                            <option value="Buddha">Buddha</option>
+                            <option value="Konghucu">Konghucu</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Pekerjaan</label>
+                        <input type="text" id="form-pekerjaan" required placeholder="Karyawan Swasta, PNS, Wiraswasta..." class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">No. Rumah / Blok</label>
+                        <input type="text" id="form-norumah" required placeholder="A-12 / No. 05" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Status Tinggal</label>
+                        <select id="form-statustinggal" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none">
+                            <option value="Tetap">Tetap</option>
+                            <option value="Kontrak">Kontrak</option>
+                            <option value="Kost">Kost</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Nomor WhatsApp / HP</label>
+                        <input type="text" id="form-hp" required placeholder="081234567890" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none">
+                    </div>
+
+                    <div id="form-bansos-group" class="hidden">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Status Penerima Bansos</label>
+                        <select id="form-bansos" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none">
+                            <option value="Tidak">Tidak Menerima</option>
+                            <option value="Ya">Penerima Bansos</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Golongan Darah</label>
+                        <select id="form-goldarah" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none">
+                            <option value="A">A</option>
+                            <option value="B">B</option>
+                            <option value="AB">AB</option>
+                            <option value="O">O</option>
+                            <option value="-">Tidak Tahu (-)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Status Hubungan KK</label>
+                        <select id="form-hubungankk" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-sky-500">
+                            <option value="Suami">Suami</option>
+                            <option value="Istri">Istri</option>
+                            <option value="Anak">Anak</option>
+                            <option value="Family Lain">Family Lain</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="pt-4 border-t border-slate-100 flex justify-end space-x-3">
+                    <button type="button" onclick="closeWargaModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 bg-slate-100 rounded-xl hover:bg-slate-200 transition">Batal</button>
+                    <button type="submit" class="px-5 py-2 text-xs font-bold text-white bg-sky-600 rounded-xl hover:bg-sky-700 transition shadow-sm">Simpan Data Warga</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL DETAIL WARGA -->
+    <div id="modal-detail" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden my-8">
+            <div class="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                <h3 class="font-bold text-slate-800 text-sm">Kartu Detail Warga RT 02</h3>
+                <button onclick="closeDetailModal()" class="text-slate-400 hover:text-slate-600">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            
+            <div class="p-6 text-center space-y-4">
+                <img id="detail-foto" src="" class="w-20 h-20 rounded-full mx-auto object-cover border-2 border-sky-500 shadow-sm">
+                <div>
+                    <h4 id="detail-nama" class="font-bold text-slate-800 text-lg"></h4>
+                    <p id="detail-status-badge" class="text-xs inline-block px-2.5 py-0.5 rounded-full font-medium mt-1"></p>
+                </div>
+
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-100 text-left text-xs space-y-2">
+                    <div class="flex justify-between"><span class="text-slate-500">NIK:</span><span id="detail-nik" class="font-mono font-semibold"></span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">No. KK:</span><span id="detail-kk" class="font-mono font-semibold"></span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">TTL:</span><span id="detail-ttl"></span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Alamat Rumah:</span><span id="detail-norumah" class="font-semibold"></span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Pekerjaan:</span><span id="detail-pekerjaan"></span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Gol. Darah:</span><span id="detail-goldarah" class="font-bold text-rose-600"></span></div>
+                    <div id="detail-bansos-container" class="flex justify-between hidden"><span class="text-slate-500">Penerima Bansos:</span><span id="detail-bansos" class="font-bold"></span></div>
+                </div>
+
+                <div class="pt-2 border-t border-slate-100 flex items-center justify-around">
+                    <div class="text-left">
+                        <p class="text-[10px] text-slate-400 uppercase font-bold">Digital Identity QR</p>
+                        <p class="text-xs text-slate-600 font-medium">Verifikasi Resmi RT 02</p>
+                    </div>
+                    <div class="w-16 h-16 bg-slate-900 p-1 rounded-lg flex items-center justify-center text-white">
+                        <i class="fa-solid fa-qrcode text-3xl"></i>
+                    </div>
+                </div>
+
+                <a id="detail-wa-link" href="#" target="_blank" class="w-full py-2.5 bg-emerald-600 text-white font-bold text-xs rounded-xl flex items-center justify-center space-x-2 hover:bg-emerald-700 transition">
+                    <i class="fa-brands fa-whatsapp text-base"></i>
+                    <span>Hubungi via WhatsApp</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC MODULAR -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-client.js"></script>
+    <script src="js/data.js"></script>
+    <script src="js/warga.js"></script>
+    <script src="js/kk.js"></script>
+    <script src="js/keuangan.js"></script>
+    <script src="js/iuranrt.js"></script>
+    <script src="js/arisanrt.js"></script>
+    <script src="js/surat.js"></script>
+    <script src="js/user_management.js"></script>
+    <script src="js/pengaduan.js"></script>
+    <script src="js/informasi.js"></script>
+    <script src="js/laporan-kegiatan.js"></script>
+    <script src="js/laporan-kas.js"></script>
+    <script src="js/main.js"></script>
+    <!-- Modal Transaksi Kegiatan -->
+    <div id="modalKegiatan" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center hidden">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl space-y-4">
+            <div class="flex justify-between items-center border-b pb-3">
+                <h3 class="font-bold text-slate-800 text-lg">Tambah Transaksi Kegiatan</h3>
+                <button onclick="closeKegiatanModal()" class="text-slate-400 hover:text-slate-600">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            <form id="formKegiatanApp" onsubmit="saveKegiatanTransaksi(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Jenis Transaksi</label>
+                    <select id="formKegiatanJenis" class="w-full px-3 py-2 border rounded-xl bg-slate-50 focus:ring-2 focus:ring-sky-500 focus:outline-none">
+                        <option value="pemasukan">Pemasukan / Donasi (+)</option>
+                        <option value="pengeluaran">Pengeluaran Dana (-)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Tanggal</label>
+                    <input type="date" id="formKegiatanTanggal" required class="w-full px-3 py-2 border rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Donatur / Penerima</label>
+                    <input type="text" id="formKegiatanNama" placeholder="Contoh: Pak Budi / Hadiah Lomba" required class="w-full px-3 py-2 border rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Keterangan</label>
+                    <input type="text" id="formKegiatanKet" placeholder="Catatan opsional" class="w-full px-3 py-2 border rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Nominal (Rp)</label>
+                    <input type="number" id="formKegiatanNominal" placeholder="500000" required class="w-full px-3 py-2 border rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none">
+                </div>
+                <div class="flex justify-end space-x-2 pt-3 border-t">
+                    <button type="button" onclick="closeKegiatanModal()" class="px-4 py-2 bg-slate-200 text-slate-700 font-semibold rounded-xl hover:bg-slate-300">Batal</button>
+                    <button type="submit" class="px-4 py-2 bg-sky-600 text-white font-semibold rounded-xl hover:bg-sky-700">Simpan Data</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- Modal Tambah Acara Kegiatan Baru -->
+    <div id="modalAcaraBaru" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center hidden">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl space-y-4">
+            <div class="flex justify-between items-center border-b pb-3">
+                <h3 class="font-bold text-slate-800 text-lg">Tambah Acara Kegiatan Baru</h3>
+                <button onclick="closeAcaraModal()" class="text-slate-400 hover:text-slate-600">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            <form id="formAcaraBaru" onsubmit="saveAcaraBaru(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Nama Acara Kegiatan</label>
+                    <input type="text" id="formNamaAcara" placeholder="Contoh: Jalan Sehat & Bazar RT" required class="w-full px-3 py-2 border rounded-xl bg-slate-50 focus:ring-2 focus:ring-sky-500 focus:outline-none text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Nama Panitia Kegiatan</label>
+                    <input type="text" id="formNamaPanitia" placeholder="Contoh: Ahmad Fauzi" required class="w-full px-3 py-2 border rounded-xl bg-slate-50 focus:ring-2 focus:ring-sky-500 focus:outline-none text-sm">
+                </div>
+                <div class="flex justify-end space-x-2 pt-2">
+                    <button type="button" onclick="closeAcaraModal()" class="px-4 py-2 bg-slate-100 text-slate-600 rounded-xl font-bold text-xs hover:bg-slate-200 transition">Batal</button>
+                    <button type="submit" class="px-4 py-2 bg-sky-600 text-white rounded-xl font-bold text-xs hover:bg-sky-700 transition">Simpan Acara</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Pratinjau Logo Membesar di Tengah Layar -->
+    <div id="modal-logo-preview" onclick="handleLogoBackdropClick(event)" class="fixed inset-0 bg-slate-950/80 backdrop-blur-xs z-[60] flex items-center justify-center p-4 hidden transition-opacity duration-200">
+        <div id="logo-preview-card" class="relative max-w-md w-full bg-white rounded-3xl p-6 shadow-2xl border-2 border-amber-400/70 text-center space-y-4 transform scale-95 opacity-0 transition-all duration-200">
+            <button type="button" onclick="closeLogoPreviewModal()" aria-label="Tutup pratinjau logo" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 flex items-center justify-center transition">
+                <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+            <div class="w-56 h-56 sm:w-64 sm:h-64 mx-auto rounded-2xl bg-slate-50 border border-slate-200 p-3 flex items-center justify-center shadow-inner">
+                <img id="logo-preview-img" src="assets/logo.jpg" alt="Logo RT 02 / RW 02" class="max-w-full max-h-full object-contain rounded-xl select-none">
+            </div>
+            <div class="space-y-0.5">
+                <p id="logo-preview-caption" class="font-serif-official text-base font-bold text-slate-900">Rukun Damai Sejahtera • RT 02 / RW 02</p>
+                <p class="text-[11px] text-slate-500">Desa Jati Kulon, Kec. Jati, Kab. Kudus</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function openLogoPreviewModal(src, altText, captionText) {
+            const modal = document.getElementById('modal-logo-preview');
+            const card = document.getElementById('logo-preview-card');
+            const img = document.getElementById('logo-preview-img');
+            const caption = document.getElementById('logo-preview-caption');
+            if (!modal || !card || !img) return;
+
+            if (src) img.src = src;
+            if (altText) img.alt = altText;
+            if (caption && captionText) caption.textContent = captionText;
+
+            modal.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                card.classList.remove('scale-95', 'opacity-0');
+                card.classList.add('scale-100', 'opacity-100');
+            });
+        }
+
+        function closeLogoPreviewModal() {
+            const modal = document.getElementById('modal-logo-preview');
+            const card = document.getElementById('logo-preview-card');
+            if (!modal || !card) return;
+
+            card.classList.remove('scale-100', 'opacity-100');
+            card.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 180);
+        }
+
+        function handleLogoBackdropClick(event) {
+            if (event && event.target && event.target.id === 'modal-logo-preview') {
+                closeLogoPreviewModal();
+            }
+        }
+
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') {
+                const modal = document.getElementById('modal-logo-preview');
+                if (modal && !modal.classList.contains('hidden')) {
+                    closeLogoPreviewModal();
+                }
+            }
+        });
+    </script>
+</body>
+</html>
