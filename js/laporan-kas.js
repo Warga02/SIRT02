@@ -229,13 +229,37 @@ function cetakLaporanKas() {
     const usersList = (typeof dataUsers !== 'undefined' && Array.isArray(dataUsers))
         ? dataUsers
         : (JSON.parse(localStorage.getItem('rt_users') || 'null') || (typeof initialUsers !== 'undefined' ? initialUsers : []));
+    const wargaList = (typeof dataWarga !== 'undefined' && Array.isArray(dataWarga))
+        ? dataWarga
+        : JSON.parse(localStorage.getItem('rt_warga') || '[]');
+
+    const isGenericLabel = (val) => {
+        const s = String(val || '').trim().toLowerCase();
+        return !s || s === 'ketua rt 02' || s === 'ketua rt' || s === 'bendahara rt 02' || s === 'bendahara rt' || s === 'bendahara';
+    };
+
+    const resolveUserPersonName = (userObj) => {
+        if (!userObj) return '';
+        if (!isGenericLabel(userObj.name)) return String(userObj.name).trim();
+        if (userObj.wargaId) {
+            const w = wargaList.find(item => String(item.id) === String(userObj.wargaId));
+            if (w && w.nama) return String(w.nama).trim();
+        }
+        return '';
+    };
 
     const userKetua = usersList.find(u => String(u.role || '').toLowerCase() === 'ketua');
     const userBendahara = usersList.find(u => String(u.role || '').toLowerCase() === 'bendahara');
 
     const namaWilayah = settings.namaWilayah || (appCfg.nomorRT ? `${appCfg.nomorRT} / RW 02` : 'RT 02 / RW 02');
-    const ketuaRT = settings.ketuaRT || (userKetua && userKetua.name) || appCfg.ketuaRT || 'Pak Budi Santoso';
-    const bendaharaRT = settings.bendaharaRT || (userBendahara && userBendahara.name) || appCfg.bendahara || 'Ibu Ratna Pertiwi';
+    const ketuaRT = (!isGenericLabel(settings.ketuaRT) && settings.ketuaRT)
+        || resolveUserPersonName(userKetua)
+        || (!isGenericLabel(appCfg.ketuaRT) && appCfg.ketuaRT)
+        || 'Pak Budi Santoso';
+    const bendaharaRT = (!isGenericLabel(settings.bendaharaRT) && settings.bendaharaRT)
+        || resolveUserPersonName(userBendahara)
+        || (!isGenericLabel(appCfg.bendahara) && appCfg.bendahara)
+        || 'Ibu Ratna Pertiwi';
     const tglCetak = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
 
     const rowsHtml = data.rows.length
