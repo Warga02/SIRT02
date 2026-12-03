@@ -225,9 +225,17 @@ function cetakLaporanKas() {
     const fmt = val => 'Rp ' + Number(val || 0).toLocaleString('id-ID');
 
     const settings = JSON.parse(localStorage.getItem('rt_settings') || '{}');
-    const namaWilayah = settings.namaWilayah || 'RT 02 / RW 02';
-    const ketuaRT = settings.ketuaRT || 'Ketua RT 02';
-    const bendaharaRT = settings.bendaharaRT || 'Bendahara RT 02';
+    const appCfg = JSON.parse(localStorage.getItem('rt_app_settings') || '{}');
+    const usersList = (typeof dataUsers !== 'undefined' && Array.isArray(dataUsers))
+        ? dataUsers
+        : (JSON.parse(localStorage.getItem('rt_users') || 'null') || (typeof initialUsers !== 'undefined' ? initialUsers : []));
+
+    const userKetua = usersList.find(u => String(u.role || '').toLowerCase() === 'ketua');
+    const userBendahara = usersList.find(u => String(u.role || '').toLowerCase() === 'bendahara');
+
+    const namaWilayah = settings.namaWilayah || (appCfg.nomorRT ? `${appCfg.nomorRT} / RW 02` : 'RT 02 / RW 02');
+    const ketuaRT = settings.ketuaRT || (userKetua && userKetua.name) || appCfg.ketuaRT || 'Pak Budi Santoso';
+    const bendaharaRT = settings.bendaharaRT || (userBendahara && userBendahara.name) || appCfg.bendahara || 'Ibu Ratna Pertiwi';
     const tglCetak = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
 
     const rowsHtml = data.rows.length
