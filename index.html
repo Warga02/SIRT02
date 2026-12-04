@@ -546,6 +546,17 @@
 
                     <!-- 3. KARTU KELUARGA (KK) VIEW -->
                     <div id="view-kk" class="tab-content space-y-5 hidden">
+                        <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                            <div class="relative flex-1 w-full sm:w-80">
+                                <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-slate-400">
+                                    <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                                </span>
+                                <input type="text" id="search-kk-input" oninput="renderKKList()" placeholder="Cari No. KK, Nama, Rumah..."
+                                    class="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500 transition">
+                            </div>
+                            <span id="total-kk-badge" class="px-3 py-1 bg-sky-50 text-sky-700 font-bold text-xs rounded-full whitespace-nowrap">0 KK</span>
+                        </div>
+
                         <div id="kk-list-container" class="space-y-4">
                         </div>
                     </div>
@@ -1921,20 +1932,20 @@
 
     <!-- JAVASCRIPT LOGIC MODULAR -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="js/supabase-client.js?v=62"></script>
-    <script src="js/data.js?v=62"></script>
-    <script src="js/warga.js?v=62"></script>
-    <script src="js/kk.js?v=62"></script>
-    <script src="js/keuangan.js?v=62"></script>
-    <script src="js/iuranrt.js?v=62"></script>
-    <script src="js/arisanrt.js?v=62"></script>
-    <script src="js/surat.js?v=62"></script>
-    <script src="js/user_management.js?v=62"></script>
-    <script src="js/pengaduan.js?v=62"></script>
-    <script src="js/informasi.js?v=62"></script>
-    <script src="js/laporan-kegiatan.js?v=62"></script>
-    <script src="js/laporan-kas.js?v=62"></script>
-    <script src="js/main.js?v=62"></script>
+    <script src="js/supabase-client.js?v=63"></script>
+    <script src="js/data.js?v=63"></script>
+    <script src="js/warga.js?v=63"></script>
+    <script src="js/kk.js?v=63"></script>
+    <script src="js/keuangan.js?v=63"></script>
+    <script src="js/iuranrt.js?v=63"></script>
+    <script src="js/arisanrt.js?v=63"></script>
+    <script src="js/surat.js?v=63"></script>
+    <script src="js/user_management.js?v=63"></script>
+    <script src="js/pengaduan.js?v=63"></script>
+    <script src="js/informasi.js?v=63"></script>
+    <script src="js/laporan-kegiatan.js?v=63"></script>
+    <script src="js/laporan-kas.js?v=63"></script>
+    <script src="js/main.js?v=63"></script>
     <!-- Modal Transaksi Kegiatan -->
     <div id="modalKegiatan" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center hidden">
         <div class="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl space-y-4">
