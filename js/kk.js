@@ -92,8 +92,7 @@ function renderKKList() {
             <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-100 pb-3 gap-2">
                 <div class="flex items-center flex-wrap gap-2">
                     <span class="text-[10px] font-bold uppercase tracking-wider text-sky-600 bg-sky-50 px-2 py-0.5 rounded">No. KK: ${displayKK}</span>
-                    <span class="text-xs font-bold text-slate-700">KK: ${kepalaKeluarga}</span>
-                    ${isKkMissing ? '<span class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-semibold">No. KK Perlu Dilengkapi</span>' : ''}
+                                        ${isKkMissing ? '<span class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-semibold">No. KK Perlu Dilengkapi</span>' : ''}
                     ${missingNikCount > 0 ? `<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-semibold">${missingNikCount} NIK Belum 16 Digit</span>` : ''}
                 </div>
                 <span class="text-xs text-slate-500"><i class="fa-solid fa-house-chimney text-slate-400 mr-1"></i> Rumah ${members[0]?.norumah || '-'}</span>
