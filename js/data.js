@@ -131,7 +131,16 @@ function _readStoredJson(key, fallbackVal) {
 }
 
 let dataUsers = _readStoredJson('rt_users', initialUsers);
-let currentUser = _readStoredJson('rt_current_user', null);
+function _readSessionUser() {
+    try {
+        localStorage.removeItem('rt_current_user');
+        const raw = sessionStorage.getItem('rt_current_user');
+        return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+        return null;
+    }
+}
+let currentUser = _readSessionUser();
 
 let dataWarga = _readStoredJson('rt_warga', initialWarga);
 let jurnalKas = _readStoredJson('rt_jurnal_kas', initialJurnalKas);
@@ -163,7 +172,12 @@ const mapAngkaBulan = {
 
 function saveState() {
     localStorage.setItem('rt_users', JSON.stringify(dataUsers));
-    localStorage.setItem('rt_current_user', JSON.stringify(currentUser));
+    localStorage.removeItem('rt_current_user');
+    if (currentUser) {
+        sessionStorage.setItem('rt_current_user', JSON.stringify(currentUser));
+    } else {
+        sessionStorage.removeItem('rt_current_user');
+    }
     localStorage.setItem('rt_warga', JSON.stringify(dataWarga));
     localStorage.setItem('rt_jurnal_kas', JSON.stringify(jurnalKas));
     localStorage.setItem('rt_iuran_matrix', JSON.stringify(dataIuranMatrix));

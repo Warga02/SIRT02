@@ -148,12 +148,28 @@ function quickFillLogin(username, password) {
     document.getElementById('login-error').classList.add('hidden');
 }
 
+function forceAutoLogoutOnClose() {
+    currentUser = null;
+    try {
+        sessionStorage.removeItem('rt_current_user');
+        localStorage.removeItem('rt_current_user');
+    } catch (e) {}
+}
+
+window.addEventListener('pagehide', function () {
+    // sessionStorage otomatis terhapus saat tab/jendela ditutup;
+    // bersihkan juga sisa key di localStorage agar sesi tidak terbaca ulang.
+    try {
+        localStorage.removeItem('rt_current_user');
+    } catch (e) {}
+});
+
 function processLogout() {
     if (confirm("Apakah Anda yakin ingin keluar dari sistem?")) {
         if (currentUser) {
             logUserActivity('Logout Sistem', `Keluar dari sesi akun "${currentUser.username}".`);
         }
-        currentUser = null;
+        forceAutoLogoutOnClose();
         saveState();
         showLoginScreen();
         showToast("Anda telah berhasil keluar.", "info");
