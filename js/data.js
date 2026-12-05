@@ -24,7 +24,7 @@ const initialUsers = [
         id: 2, 
         username: 'ketua', 
         name: 'Ketua', 
-        role: 'ketua', 
+        role: 'Bp/Ibu ketua', 
         password: '123',
         pagePermissions: {
             dashboard: { write: true, read: true, hidden: false },
@@ -44,7 +44,7 @@ const initialUsers = [
     { 
         id: 3, 
         username: 'bendahara', 
-        name: 'Bendahara', 
+        name: 'Bp/Ibu Bendahara', 
         role: 'bendahara', 
         password: '123',
         pagePermissions: {
@@ -65,7 +65,7 @@ const initialUsers = [
     { 
         id: 4, 
         username: 'sekretaris', 
-        name: 'Sekretaris', 
+        name: 'Bp/Ibu Sekretaris', 
         role: 'sekretaris', 
         password: '123',
         pagePermissions: {
@@ -86,7 +86,7 @@ const initialUsers = [
     { 
         id: 5, 
         username: 'warga', 
-        name: 'Warga', 
+        name: 'Bp/Ibu Warga', 
         role: 'warga', 
         password: '123', 
         wargaId: 1,
