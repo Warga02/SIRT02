@@ -563,7 +563,27 @@
 
                     <!-- 4. LAYANAN SURAT VIEW -->
                     <div id="view-surat" class="tab-content space-y-6 hidden">
-                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Mode Switcher: Surat Pengantar vs Surat Undangan -->
+                        <div class="bg-white p-2 rounded-2xl border border-slate-100 shadow-sm flex flex-wrap gap-2">
+                            <button type="button" id="btn-mode-surat-pengantar" onclick="switchLayananSuratMode('pengantar')"
+                                class="flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-bold bg-sky-600 text-white shadow-sm transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-file-signature"></i>
+                                <span>Surat Pengantar Warga</span>
+                            </button>
+                            <button type="button" id="btn-mode-surat-undangan" onclick="switchLayananSuratMode('undangan')"
+                                class="flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-envelope-open-text"></i>
+                                <span>Surat Undangan RT</span>
+                            </button>
+                            <button type="button" id="btn-mode-surat-donasi" onclick="switchLayananSuratMode('donasi')"
+                                class="flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-hand-holding-heart"></i>
+                                <span>Surat Penggalangan Donasi</span>
+                            </button>
+                        </div>
+
+                        <!-- PANEL A: SURAT PENGANTAR WARGA -->
+                        <div id="panel-surat-pengantar" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                             <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-4">
                                 <h3 class="font-bold text-slate-800 text-base border-b border-slate-100 pb-3"><i class="fa-solid fa-file-circle-plus text-sky-600 mr-2"></i>Buat Surat Pengantar</h3>
                                 
@@ -680,6 +700,440 @@
                             </div>
                         </div>
                     
+                        <!-- PANEL B: SURAT UNDANGAN RT -->
+                        <div id="panel-surat-undangan" class="grid grid-cols-1 lg:grid-cols-3 gap-6 hidden">
+                            <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-4">
+                                <h3 class="font-bold text-slate-800 text-base border-b border-slate-100 pb-3">
+                                    <i class="fa-solid fa-envelope-open-text text-sky-600 mr-2"></i>Buat Surat Undangan RT
+                                </h3>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Jenis / Perihal Undangan</label>
+                                    <select id="undangan-jenis" onchange="onUndanganJenisChange()" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none">
+                                        <option value="Undangan Rapat Rutin Warga RT 02">Undangan Rapat Rutin Warga RT 02</option>
+                                        <option value="Undangan Kerja Bakti Lingkungan">Undangan Kerja Bakti Lingkungan</option>
+                                        <option value="Undangan Pertemuan Pengurus RT">Undangan Pertemuan Pengurus RT</option>
+                                        <option value="Undangan Rapat Persiapan Kegiatan / 17-an">Undangan Rapat Persiapan Kegiatan / 17-an</option>
+                                        <option value="Undangan Arisan & Silaturahmi Warga">Undangan Arisan & Silaturahmi Warga</option>
+                                        <option value="Undangan Tasyakuran / Doa Bersama">Undangan Tasyakuran / Doa Bersama</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <div class="flex items-center justify-between mb-1">
+                                        <label class="block text-xs font-semibold text-slate-600">Nomor Surat Undangan</label>
+                                        <button type="button" onclick="terapkanNomorUndanganOtomatis()" class="text-[11px] font-semibold text-sky-600 hover:text-sky-700">
+                                            <i class="fa-solid fa-rotate mr-1"></i>Nomor Otomatis
+                                        </button>
+                                    </div>
+                                    <input type="text" id="undangan-nomor" oninput="generateUndanganPreview()" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none font-mono">
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Tujuan / Kepada Yth.</label>
+                                    <select id="undangan-tujuan-mode" onchange="onUndanganTujuanModeChange()" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none mb-2">
+                                        <option value="Seluruh Warga / Kepala Keluarga RT 02">Seluruh Warga / Kepala Keluarga RT 02</option>
+                                        <option value="Seluruh Pengurus RT 02 / RW 02">Seluruh Pengurus RT 02 / RW 02</option>
+                                        <option value="Ibu-Ibu PKK & Dasawisma RT 02">Ibu-Ibu PKK & Dasawisma RT 02</option>
+                                        <option value="Pemuda / Karang Taruna RT 02">Pemuda / Karang Taruna RT 02</option>
+                                        <option value="warga_tertentu">Pilih 1 Warga Tertentu...</option>
+                                        <option value="ketik_nama_warga">Ketik Nama Warga...</option>
+                                        <option value="warga_beberapa">Pilih Lebih dari 1 Warga (Cetak Satu-Satu)...</option>
+                                        <option value="warga_iuran">Ambil Nama Warga dari Iuran Warga...</option>
+                                    </select>
+                                    <select id="undangan-warga-select" onchange="generateUndanganPreview()" class="hidden w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none">
+                                        <option value="">-- Pilih Nama Warga --</option>
+                                    </select>
+                                    <input type="text" id="undangan-custom-warga" oninput="generateUndanganPreview()" class="hidden w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none" placeholder="Ketik nama warga (contoh: Bpk. Budi / Ibu Sari)">
+                                    <div id="undangan-multi-warga-box" class="hidden mt-2 p-3 rounded-xl border border-slate-200 bg-slate-50/80 space-y-2">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <span class="text-[11px] font-bold text-slate-700">Pilih Beberapa Warga (<span id="undangan-selected-count">0</span> dipilih)</span>
+                                            <div class="flex items-center gap-2 text-[11px] font-semibold">
+                                                <button type="button" onclick="pilihSemuaWargaUndangan(true)" class="text-sky-600 hover:underline">Pilih Semua</button>
+                                                <span class="text-slate-300">|</span>
+                                                <button type="button" onclick="pilihSemuaWargaUndangan(false)" class="text-slate-500 hover:underline">Reset</button>
+                                            </div>
+                                        </div>
+                                        <input type="text" id="undangan-cari-warga" oninput="renderDaftarCheckboxWargaUndangan()" placeholder="Cari nama atau blok rumah..."
+                                            class="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-sky-500 outline-none">
+                                        <div id="undangan-warga-checkbox-list" class="max-h-40 overflow-y-auto divide-y divide-slate-100 bg-white rounded-lg border border-slate-200 px-2 py-1"></div>
+                                    </div>
+                                    <div id="undangan-iuran-warga-box" class="hidden mt-2 p-3 rounded-xl border border-sky-200 bg-sky-50/60 space-y-2">
+                                        <div class="flex flex-wrap items-center justify-between gap-2">
+                                            <span class="text-[11px] font-bold text-sky-900">Warga dari Data Iuran (<span id="undangan-iuran-count">0</span> warga)</span>
+                                            <select id="undangan-iuran-filter" onchange="muatWargaDariIuranUndangan()" class="px-2 py-1 text-[11px] bg-white border border-sky-200 rounded-lg text-slate-700 font-semibold outline-none">
+                                                <option value="semua">Semua Warga di Iuran</option>
+                                                <option value="lunas_terbaru">Sudah Bayar Bulan Ini</option>
+                                                <option value="belum_bayar_terbaru">Belum Bayar Bulan Ini</option>
+                                            </select>
+                                        </div>
+                                        <div id="undangan-iuran-list-preview" class="max-h-36 overflow-y-auto bg-white rounded-lg border border-sky-100 p-2 text-[11px] text-slate-700 space-y-1"></div>
+                                        <p class="text-[10px] text-sky-700">Daftar warga otomatis dimuat ke antrean cetak satu-satu &amp; Print All.</p>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Acara</label>
+                                        <input type="date" id="undangan-tanggal-acara" onchange="generateUndanganPreview()" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 mb-1">Waktu / Pukul</label>
+                                        <input type="text" id="undangan-waktu" value="19.30 WIB - Selesai" oninput="generateUndanganPreview()" placeholder="Contoh: 19.30 WIB - Selesai" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none">
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Tempat Acara</label>
+                                    <input type="text" id="undangan-tempat" value="Balai Pertemuan / Pos Kamling RT 02" oninput="generateUndanganPreview()" placeholder="Contoh: Rumah Ketua RT 02 / Balai RT" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none">
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Agenda / Acara Pembahasan</label>
+                                    <textarea id="undangan-agenda" rows="3" oninput="generateUndanganPreview()" placeholder="1. Pembahasan keamanan & kebersihan lingkungan&#10;2. Laporan kas bulanan RT&#10;3. Lain-lain" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none">1. Pembahasan keamanan dan kebersihan lingkungan&#10;2. Laporan keuangan kas & iuran warga&#10;3. Lain-lain / ramah tamah</textarea>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan Tambahan (Opsional)</label>
+                                    <input type="text" id="undangan-catatan" oninput="generateUndanganPreview()" placeholder="Contoh: Mohon hadir tepat waktu / membawa alat kebersihan" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none">
+                                </div>
+
+                                <div class="flex items-center gap-2 pt-1">
+                                    <input type="checkbox" id="undangan-ttd-sekretaris" checked onchange="generateUndanganPreview()" class="rounded border-slate-300 text-sky-600 focus:ring-sky-500">
+                                    <label for="undangan-ttd-sekretaris" class="text-xs text-slate-600 font-medium">Sertakan tanda tangan Sekretaris RT</label>
+                                </div>
+
+                                <button type="button" onclick="generateUndanganPreview()" class="w-full py-2.5 bg-sky-600 text-white text-xs font-bold rounded-xl hover:bg-sky-700 transition shadow-sm flex items-center justify-center space-x-2">
+                                    <i class="fa-solid fa-arrows-rotate"></i>
+                                    <span>Generate Pratinjau Undangan</span>
+                                </button>
+                                <button type="button" onclick="simpanUndanganKeArsip()" class="w-full py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold text-xs rounded-xl transition flex items-center justify-center space-x-2">
+                                    <i class="fa-solid fa-box-archive"></i>
+                                    <span>Simpan Undangan ke Arsip</span>
+                                </button>
+                            </div>
+
+                            <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm lg:col-span-2 relative">
+                                <div class="flex flex-wrap justify-between items-center gap-2 mb-4 no-print border-b border-slate-100 pb-3">
+                                    <h3 class="font-bold text-slate-800 text-base">Pratinjau Surat Undangan</h3>
+                                    <div class="flex items-center gap-2">
+                                        <button type="button" onclick="salinTeksUndanganWA()" class="px-3 py-1.5 bg-emerald-600 text-white text-xs font-semibold rounded-lg hover:bg-emerald-700 transition flex items-center space-x-1.5">
+                                            <i class="fa-brands fa-whatsapp"></i>
+                                            <span>Salin Teks WA</span>
+                                        </button>
+                                        <button type="button" id="btn-cetak-undangan-satu-satu" onclick="cetakUndanganSatuPerSatu()" class="hidden px-3.5 py-1.5 bg-indigo-600 text-white text-xs font-semibold rounded-lg hover:bg-indigo-700 transition flex items-center space-x-2">
+                                            <i class="fa-solid fa-layer-group"></i>
+                                            <span>Cetak Satu-Satu (<span id="undangan-batch-count">0</span>)</span>
+                                        </button>
+                                        <button type="button" onclick="cetakSuratUndangan()" class="px-3.5 py-1.5 bg-slate-800 text-white text-xs font-semibold rounded-lg hover:bg-slate-900 transition flex items-center space-x-2">
+                                            <i class="fa-solid fa-print"></i>
+                                            <span>Cetak / Save PDF</span>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div id="undangan-batch-nav" class="hidden no-print mb-3 p-2.5 rounded-xl bg-indigo-50 border border-indigo-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                                    <div class="font-semibold text-indigo-900">
+                                        Antrean Cetak Satu-Satu: <span id="undangan-antrean-info">0 dari 0 warga</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <button type="button" onclick="navigasiUndanganWarga(-1)" class="px-2.5 py-1 bg-white border border-indigo-200 text-indigo-700 rounded-lg font-semibold hover:bg-indigo-100 transition">
+                                            <i class="fa-solid fa-chevron-left mr-1"></i>Sebelumnya
+                                        </button>
+                                        <button type="button" onclick="cetakUndanganWargaAktif()" class="px-2.5 py-1 bg-indigo-600 text-white rounded-lg font-semibold hover:bg-indigo-700 transition">
+                                            <i class="fa-solid fa-print mr-1"></i>Cetak Warga Ini
+                                        </button>
+                                        <button type="button" onclick="cetakSemuaUndanganTerpilih()" class="px-2.5 py-1 bg-emerald-600 text-white rounded-lg font-semibold hover:bg-emerald-700 transition">
+                                            <i class="fa-solid fa-print mr-1"></i>Print All (<span id="undangan-print-all-count">0</span>)
+                                        </button>
+                                        <button type="button" onclick="navigasiUndanganWarga(1)" class="px-2.5 py-1 bg-white border border-indigo-200 text-indigo-700 rounded-lg font-semibold hover:bg-indigo-100 transition">
+                                            Berikutnya<i class="fa-solid fa-chevron-right ml-1"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div id="undangan-printable-area" class="p-6 md:p-8 bg-white border border-slate-200 rounded-xl font-serif text-slate-900 leading-relaxed text-sm">
+                                    <div class="text-center border-b-2 border-black pb-3 mb-5">
+                                        <h2 class="font-bold text-base md:text-lg uppercase">PENGURUS RUKUN TETANGGA 02 / RW 02</h2>
+                                        <p class="text-xs font-sans text-slate-600">KELURAHAN JATI KULON, KECAMATAN JATI, KOTA KUDUS</p>
+                                    </div>
+
+                                    <div class="flex flex-col sm:flex-row sm:justify-between gap-2 mb-5 text-xs font-sans">
+                                        <table class="text-xs">
+                                            <tr>
+                                                <td class="w-20 py-0.5 text-slate-600">Nomor</td>
+                                                <td class="py-0.5 font-mono font-semibold" id="prev-undangan-nomor">: 001/UND-RT02/XII/2026</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="py-0.5 text-slate-600">Lampiran</td>
+                                                <td class="py-0.5">: -</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="py-0.5 text-slate-600">Perihal</td>
+                                                <td class="py-0.5 font-bold underline" id="prev-undangan-perihal">: Undangan Rapat Rutin Warga RT 02</td>
+                                            </tr>
+                                        </table>
+                                        <div class="sm:text-right">
+                                            <p>Kudus, <span id="prev-undangan-tanggal-surat">05 Desember 2026</span></p>
+                                        </div>
+                                    </div>
+
+                                    <div class="mb-5 text-sm">
+                                        <p>Kepada Yth.</p>
+                                        <p class="font-bold" id="prev-undangan-kepada">Seluruh Warga / Kepala Keluarga RT 02</p>
+                                        <p>Di Tempat</p>
+                                    </div>
+
+                                    <p class="mb-3 italic">Assalamu'alaikum Warahmatullahi Wabarakatuh,</p>
+                                    <p class="mb-4 text-justify">Dengan hormat, mengharap kehadiran Bapak/Ibu/Saudara/i warga <span class="text-wilayah-rt font-semibold">RT 02 / RW 02</span> pada pertemuan yang insyaAllah akan dilaksanakan pada:</p>
+
+                                    <table class="w-full text-sm mb-4 font-sans">
+                                        <tr>
+                                            <td class="w-36 py-1 pr-2 text-slate-700 font-medium align-top">Hari / Tanggal</td>
+                                            <td class="py-1 font-semibold align-top" id="prev-undangan-hari-tanggal">: -</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="py-1 pr-2 text-slate-700 font-medium align-top">Waktu / Pukul</td>
+                                            <td class="py-1 font-semibold align-top" id="prev-undangan-waktu">: 19.30 WIB - Selesai</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="py-1 pr-2 text-slate-700 font-medium align-top">Tempat</td>
+                                            <td class="py-1 font-semibold align-top" id="prev-undangan-tempat">: Balai Pertemuan / Pos Kamling RT 02</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="py-1 pr-2 text-slate-700 font-medium align-top">Agenda / Acara</td>
+                                            <td class="py-1 whitespace-pre-line align-top" id="prev-undangan-agenda">: 1. Pembahasan keamanan dan kebersihan lingkungan</td>
+                                        </tr>
+                                    </table>
+
+                                    <p id="prev-undangan-catatan" class="hidden mb-4 font-sans text-xs italic text-slate-700 bg-amber-50/70 border border-amber-200 px-3 py-2 rounded-lg"></p>
+
+                                    <p class="mb-3 text-justify">Demikian surat undangan ini kami sampaikan. Mengingat pentingnya acara tersebut, besar harapan kami atas kehadiran Bapak/Ibu/Saudara/i tepat pada waktunya. Atas perhatian dan kehadirannya kami ucapkan terima kasih.</p>
+                                    <p class="mb-8 italic">Wassalamu'alaikum Warahmatullahi Wabarakatuh.</p>
+
+                                    <div id="prev-undangan-ttd-grid" class="grid grid-cols-2 gap-6 text-center font-sans text-xs items-stretch">
+                                        <div id="prev-undangan-kolom-sekretaris" class="flex flex-col justify-between min-h-[7.5rem]">
+                                            <p class="font-semibold leading-snug">Sekretaris RT 02 / RW 02</p>
+                                            <p class="font-bold underline pt-8">( <span id="prev-undangan-nama-sekretaris">Bpk. Hendra Gunawan</span> )</p>
+                                        </div>
+                                        <div id="prev-undangan-kolom-ketua" class="flex flex-col justify-between min-h-[7.5rem]">
+                                            <p class="font-semibold leading-snug">Mengetahui,<br>Ketua RT 02 / RW 02</p>
+                                            <p class="font-bold underline pt-8">( <span class="text-ketua-rt">Pak Budi Santoso</span> )</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- PANEL C: SURAT PENGGALANGAN DONASI -->
+                        <div id="panel-surat-donasi" class="grid grid-cols-1 lg:grid-cols-3 gap-6 hidden">
+                            <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-4">
+                                <h3 class="font-bold text-slate-800 text-base border-b border-slate-100 pb-3">
+                                    <i class="fa-solid fa-hand-holding-heart text-rose-600 mr-2"></i>Buat Surat Penggalangan Donasi
+                                </h3>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Jenis / Perihal Donasi</label>
+                                    <select id="donasi-surat-jenis" onchange="onDonasiSuratJenisChange()" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-rose-500 outline-none">
+                                        <option value="Permohonan Donasi Kegiatan Peringatan HUT RI">Permohonan Donasi Kegiatan Peringatan HUT RI</option>
+                                        <option value="Penggalangan Dana Bakti Sosial & Santunan Warga">Penggalangan Dana Bakti Sosial &amp; Santunan Warga</option>
+                                        <option value="Penggalangan Donasi Perbaikan Fasilitas Umum & Pos Kamling">Penggalangan Donasi Perbaikan Fasilitas Umum &amp; Pos Kamling</option>
+                                        <option value="Penggalangan Dana Bencana Alam / Musibah Warga">Penggalangan Dana Bencana Alam / Musibah Warga</option>
+                                        <option value="Permohonan Donasi Kegiatan Keagamaan & Peringatan Hari Besar">Permohonan Donasi Kegiatan Keagamaan &amp; Peringatan Hari Besar</option>
+                                        <option value="Permohonan Donasi Swadaya Lingkungan RT 02">Permohonan Donasi Swadaya Lingkungan RT 02</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <div class="flex items-center justify-between mb-1">
+                                        <label class="block text-xs font-semibold text-slate-600">Nomor Surat</label>
+                                        <button type="button" onclick="isiNomorSuratDonasiOtomatis()" class="text-[11px] font-semibold text-sky-600 hover:text-sky-700 flex items-center gap-1">
+                                            <i class="fa-solid fa-rotate"></i> Nomor Otomatis
+                                        </button>
+                                    </div>
+                                    <input type="text" id="donasi-surat-nomor" oninput="generateSuratDonasiPreview()" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-rose-500 outline-none" placeholder="001/DON-RT02/XII/2026">
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Tujuan / Kepada Yth.</label>
+                                    <select id="donasi-surat-tujuan-mode" onchange="onDonasiSuratTujuanModeChange()" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-rose-500 outline-none mb-2">
+                                        <option value="Seluruh Warga / Donatur RT 02">Seluruh Warga / Donatur RT 02</option>
+                                        <option value="Para Dermawan & Donatur Lingkungan RT 02">Para Dermawan &amp; Donatur Lingkungan RT 02</option>
+                                        <option value="Pengusaha / Pemilik Usaha di Wilayah RT 02">Pengusaha / Pemilik Usaha di Wilayah RT 02</option>
+                                        <option value="warga_tertentu">Pilih 1 Warga Tertentu...</option>
+                                        <option value="warga_beberapa">Pilih Lebih dari 1 Warga (Cetak Satu-Satu)...</option>
+                                        <option value="custom_penerima">Ketik Nama Donatur / Instansi...</option>
+                                    </select>
+                                    <select id="donasi-surat-warga-select" onchange="generateSuratDonasiPreview()" class="hidden w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-rose-500 outline-none">
+                                        <option value="">-- Pilih Warga --</option>
+                                    </select>
+                                    <div id="donasi-multi-warga-box" class="hidden mt-2 p-3 rounded-xl border border-slate-200 bg-slate-50/80 space-y-2">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <span class="text-[11px] font-bold text-slate-700">Pilih Beberapa Warga (<span id="donasi-selected-count">0</span> dipilih)</span>
+                                            <div class="flex items-center gap-2 text-[11px] font-semibold">
+                                                <button type="button" onclick="pilihSemuaWargaDonasi(true)" class="text-rose-600 hover:underline">Pilih Semua</button>
+                                                <span class="text-slate-300">|</span>
+                                                <button type="button" onclick="pilihSemuaWargaDonasi(false)" class="text-slate-500 hover:underline">Reset</button>
+                                            </div>
+                                        </div>
+                                        <input type="text" id="donasi-cari-warga" oninput="renderDaftarCheckboxWargaDonasi()" placeholder="Cari nama warga..." class="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-rose-500 outline-none">
+                                        <div id="donasi-warga-checkbox-list" class="max-h-40 overflow-y-auto divide-y divide-slate-100 pr-1"></div>
+                                    </div>
+                                    <input type="text" id="donasi-surat-custom-penerima" oninput="generateSuratDonasiPreview()" class="hidden w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-rose-500 outline-none" placeholder="Contoh: Pimpinan Toko / Bpk. Ahmad">
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Kegiatan / Program Donasi</label>
+                                    <input type="text" id="donasi-surat-kegiatan" oninput="generateSuratDonasiPreview()" value="Peringatan HUT Kemerdekaan RI & Lomba Warga RT 02" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-rose-500 outline-none">
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 mb-1">Batas Waktu Donasi</label>
+                                        <input type="date" id="donasi-surat-batas-tgl" onchange="generateSuratDonasiPreview()" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-rose-500 outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 mb-1">Target Kebutuhan (Opsional)</label>
+                                        <input type="text" id="donasi-surat-target" oninput="generateSuratDonasiPreview()" placeholder="Contoh: Rp 5.000.000 / Sukarela" value="Sukarela / Seikhlasnya" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-rose-500 outline-none">
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Saluran Penyerahan / Rekening Donasi</label>
+                                    <textarea id="donasi-surat-saluran" rows="3" oninput="generateSuratDonasiPreview()" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-rose-500 outline-none">1. Tunai melalui Bendahara RT / Koordinator Panitia
+2. Transfer Rekening Kas RT 02 (Konfirmasi via Bendahara)</textarea>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Keterangan / Tujuan Penggunaan Dana</label>
+                                    <textarea id="donasi-surat-keterangan" rows="3" oninput="generateSuratDonasiPreview()" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-rose-500 outline-none">Dana yang terkumpul akan digunakan sepenuhnya untuk mendukung kelancaran kegiatan dan dilaporkan secara transparan kepada seluruh warga.</textarea>
+                                </div>
+
+                                <div class="flex flex-wrap items-center gap-4">
+                                    <label class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
+                                        <input type="checkbox" id="donasi-surat-ttd-sekretaris" checked onchange="generateSuratDonasiPreview()" class="rounded border-slate-300 text-rose-600 focus:ring-rose-500">
+                                        <span>Sertakan tanda tangan Sekretaris RT</span>
+                                    </label>
+                                    <label class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
+                                        <input type="checkbox" id="donasi-surat-lampiran-daftar" checked onchange="generateSuratDonasiPreview()" class="rounded border-slate-300 text-rose-600 focus:ring-rose-500">
+                                        <span>Sertakan kolom tanda terima donatur</span>
+                                    </label>
+                                </div>
+
+                                <div class="pt-2 space-y-2">
+                                    <button type="button" onclick="generateSuratDonasiPreview()" class="w-full py-2.5 bg-rose-600 text-white font-semibold rounded-xl text-xs hover:bg-rose-700 transition">
+                                        <i class="fa-solid fa-rotate mr-1"></i> Generate Pratinjau Surat Donasi
+                                    </button>
+                                    <button type="button" onclick="simpanSuratDonasiKeArsip()" class="w-full py-2.5 bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold rounded-xl text-xs hover:bg-emerald-100 transition">
+                                        <i class="fa-solid fa-box-archive mr-1"></i> Simpan Surat Donasi ke Arsip
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Preview Surat Penggalangan Donasi -->
+                            <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+                                <div class="flex flex-wrap justify-between items-center gap-2 mb-4 pb-3 border-b border-slate-100">
+                                    <h3 class="font-bold text-slate-800 text-base">Pratinjau Surat Penggalangan Donasi</h3>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <button type="button" onclick="salinTeksSuratDonasiWA()" class="px-3 py-1.5 bg-emerald-600 text-white rounded-xl text-xs font-semibold hover:bg-emerald-700 transition flex items-center gap-1.5">
+                                            <i class="fa-brands fa-whatsapp"></i> Salin Teks WA
+                                        </button>
+                                        <button type="button" onclick="cetakSuratDonasi()" class="px-3 py-1.5 bg-slate-800 text-white rounded-xl text-xs font-semibold hover:bg-slate-900 transition flex items-center gap-1.5">
+                                            <i class="fa-solid fa-print"></i> Cetak / Save PDF
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div id="donasi-printable-area" class="p-6 md:p-8 bg-white border border-slate-200 rounded-xl font-serif text-slate-900 leading-relaxed text-sm">
+                                    <div class="text-center border-b-2 border-black pb-3 mb-5">
+                                        <h2 class="font-bold text-base md:text-lg uppercase">PENGURUS RUKUN TETANGGA 02 / RW 02</h2>
+                                        <p class="text-xs font-sans text-slate-600">KELURAHAN JATI KULON, KECAMATAN JATI, KOTA KUDUS</p>
+                                    </div>
+
+                                    <div class="flex flex-col sm:flex-row sm:justify-between gap-2 mb-5 text-xs font-sans">
+                                        <table class="text-xs">
+                                            <tr>
+                                                <td class="w-20 py-0.5 text-slate-600">Nomor</td>
+                                                <td class="py-0.5 font-mono font-semibold" id="prev-donasi-nomor">: 001/DON-RT02/XII/2026</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="py-0.5 text-slate-600">Lampiran</td>
+                                                <td class="py-0.5" id="prev-donasi-lampiran">: 1 Lembar Daftar Donatur</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="py-0.5 text-slate-600">Perihal</td>
+                                                <td class="py-0.5 font-bold underline" id="prev-donasi-perihal">: Permohonan Donasi Kegiatan Peringatan HUT RI</td>
+                                            </tr>
+                                        </table>
+                                        <div class="sm:text-right">
+                                            <p>Kudus, <span id="prev-donasi-tanggal-surat">05 Desember 2026</span></p>
+                                        </div>
+                                    </div>
+
+                                    <div class="mb-5 text-sm">
+                                        <p>Kepada Yth.</p>
+                                        <p class="font-bold" id="prev-donasi-kepada">Seluruh Warga / Donatur RT 02</p>
+                                        <p>Di Tempat</p>
+                                    </div>
+
+                                    <p class="mb-3 italic">Assalamu'alaikum Warahmatullahi Wabarakatuh,</p>
+                                    <p class="mb-3 text-justify">Dengan hormat, dalam rangka mendukung kelancaran dan kebersamaan warga <span class="text-wilayah-rt font-semibold">RT 02 / RW 02</span>, kami selaku Pengurus RT bermaksud menyelenggarakan kegiatan <strong id="prev-donasi-kegiatan-inline">Peringatan HUT Kemerdekaan RI &amp; Lomba Warga RT 02</strong>.</p>
+                                    <p class="mb-4 text-justify" id="prev-donasi-keterangan-paragraf">Dana yang terkumpul akan digunakan sepenuhnya untuk mendukung kelancaran kegiatan dan dilaporkan secara transparan kepada seluruh warga.</p>
+
+                                    <table class="w-full text-sm mb-4 font-sans">
+                                        <tr>
+                                            <td class="w-40 py-1 pr-2 text-slate-700 font-medium align-top">Program / Kegiatan</td>
+                                            <td class="py-1 font-semibold align-top" id="prev-donasi-kegiatan">: Peringatan HUT Kemerdekaan RI &amp; Lomba Warga RT 02</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="py-1 pr-2 text-slate-700 font-medium align-top">Sifat / Target Donasi</td>
+                                            <td class="py-1 font-semibold align-top" id="prev-donasi-target">: Sukarela / Seikhlasnya</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="py-1 pr-2 text-slate-700 font-medium align-top">Batas Pengumpulan</td>
+                                            <td class="py-1 font-semibold align-top" id="prev-donasi-batas-tgl">: -</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="py-1 pr-2 text-slate-700 font-medium align-top">Penyaluran Donasi</td>
+                                            <td class="py-1 whitespace-pre-line align-top" id="prev-donasi-saluran">: 1. Tunai melalui Bendahara RT / Koordinator Panitia</td>
+                                        </tr>
+                                    </table>
+
+                                    <div id="prev-donasi-kolom-terima" class="mb-4 font-sans text-xs">
+                                        <p class="font-semibold text-slate-700 mb-1">Tanda Terima Donasi (Diisi Petugas / Donatur):</p>
+                                        <table class="w-full text-xs">
+                                            <tr>
+                                                <td class="w-36 py-1 text-slate-600">Nama Donatur</td>
+                                                <td class="py-1">: .................................................................</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="py-1 text-slate-600">Nominal / Bentuk Donasi</td>
+                                                <td class="py-1">: Rp ............................................................</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="py-1 text-slate-600">Tanggal &amp; Paraf</td>
+                                                <td class="py-1">: .............................. / ( ............................ )</td>
+                                            </tr>
+                                        </table>
+                                    </div>
+
+                                    <p class="mb-3 text-justify">Demikian surat permohonan donasi ini kami sampaikan. Atas partisipasi, keikhlasan, dan dukungan Bapak/Ibu/Saudara/i, kami mengucapkan banyak terima kasih.</p>
+                                    <p class="mb-6 italic">Wassalamu'alaikum Warahmatullahi Wabarakatuh.</p>
+
+                                    <div id="prev-donasi-ttd-grid" class="grid grid-cols-2 gap-6 text-center font-sans text-xs items-stretch">
+                                        <div id="prev-donasi-kolom-sekretaris" class="flex flex-col justify-between min-h-[7.5rem]">
+                                            <p class="font-semibold leading-snug">Sekretaris RT 02 / RW 02</p>
+                                            <p class="font-bold underline pt-8">( <span id="prev-donasi-nama-sekretaris">Bpk. Hendra Gunawan</span> )</p>
+                                        </div>
+                                        <div id="prev-donasi-kolom-ketua" class="flex flex-col justify-between min-h-[7.5rem]">
+                                            <p class="font-semibold leading-snug">Mengetahui,<br>Ketua RT 02 / RW 02</p>
+                                            <p class="font-bold underline pt-8">( <span class="text-ketua-rt">Pak Budi Santoso</span> )</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-3">
                             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                                 <h4 class="font-bold text-slate-800 text-sm flex items-center gap-2">
@@ -1932,20 +2386,20 @@
 
     <!-- JAVASCRIPT LOGIC MODULAR -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="js/supabase-client.js?v=64"></script>
-    <script src="js/data.js?v=64"></script>
-    <script src="js/warga.js?v=64"></script>
-    <script src="js/kk.js?v=64"></script>
-    <script src="js/keuangan.js?v=64"></script>
-    <script src="js/iuranrt.js?v=64"></script>
-    <script src="js/arisanrt.js?v=64"></script>
-    <script src="js/surat.js?v=64"></script>
-    <script src="js/user_management.js?v=64"></script>
-    <script src="js/pengaduan.js?v=64"></script>
-    <script src="js/informasi.js?v=64"></script>
-    <script src="js/laporan-kegiatan.js?v=64"></script>
-    <script src="js/laporan-kas.js?v=64"></script>
-    <script src="js/main.js?v=64"></script>
+    <script src="js/supabase-client.js?v=87"></script>
+    <script src="js/data.js?v=87"></script>
+    <script src="js/warga.js?v=87"></script>
+    <script src="js/kk.js?v=87"></script>
+    <script src="js/keuangan.js?v=87"></script>
+    <script src="js/iuranrt.js?v=87"></script>
+    <script src="js/arisanrt.js?v=87"></script>
+    <script src="js/surat.js?v=87"></script>
+    <script src="js/user_management.js?v=87"></script>
+    <script src="js/pengaduan.js?v=87"></script>
+    <script src="js/informasi.js?v=87"></script>
+    <script src="js/laporan-kegiatan.js?v=87"></script>
+    <script src="js/laporan-kas.js?v=87"></script>
+    <script src="js/main.js?v=87"></script>
     <!-- Modal Transaksi Kegiatan -->
     <div id="modalKegiatan" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center hidden">
         <div class="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl space-y-4">
