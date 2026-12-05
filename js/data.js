@@ -251,21 +251,6 @@ function getDefaultPermissionsForRole(role) {
             'laporan-kas': { write: false, read: true, hidden: false },
             pengaturan: { write: false, read: false, hidden: true }
         };
-    } else {role === 'warga') {
-        return {
-            dashboard: { write: false, read: true, hidden: false },
-            warga: { write: false, read: true, hidden: false },
-            kk: { write: false, read: false, hidden: true },
-            surat: { write: false, read: true, hidden: false },
-            kas: { write: false, read: false, hidden: true },
-            iuran: { write: false, read: false, hidden: true },
-            arisan: { write: false, read: false, hidden: true },
-            pengaduan: { write: true, read: true, hidden: false },
-            informasi: { write: false, read: true, hidden: false },
-            kegiatan: { write: false, read: true, hidden: false },
-            'laporan-kas': { write: false, read: true, hidden: false },
-            pengaturan: { write: false, read: false, hidden: true }
-        };
     } else {
         return {
             dashboard: { write: false, read: true, hidden: false },
