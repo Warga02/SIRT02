@@ -1087,6 +1087,15 @@ function bangunHalamanCetakUndanganLandscape(itemsHtml, docTitle) {
       line-height: 1.25 !important;
       font-weight: 600 !important;
     }
+    #prev-undangan-ttd-grid img.ttd-ketua-img {
+      height: 34pt !important;
+      max-height: 34pt !important;
+      width: auto !important;
+      max-width: 110pt !important;
+      object-fit: contain !important;
+      margin: 2pt auto !important;
+      display: block !important;
+    }
     #prev-undangan-ttd-grid > div > p:last-child {
       margin: 18pt 0 0 0 !important;
       line-height: 1.25 !important;
@@ -1925,6 +1934,20 @@ function bangunHalamanCetakDonasiA4Portrait(itemsHtml, docTitle) {
   .donasi-a4-card .justify-between { justify-content: space-between; }
   .donasi-a4-card .hidden { display: none !important; }
   .donasi-a4-card table { border-collapse: collapse; }
+  .donasi-a4-card .h-12 { height: 48px; }
+  .donasi-a4-card .items-center { align-items: center; }
+  .donasi-a4-card .justify-center { justify-content: center; }
+  .donasi-a4-card .my-0\.5 { margin-top: 2px; margin-bottom: 2px; }
+  .donasi-a4-card .mx-auto { margin-left: auto; margin-right: auto; }
+  .donasi-a4-card img.ttd-ketua-img {
+    height: 48px !important;
+    max-height: 48px !important;
+    width: auto !important;
+    max-width: 150px !important;
+    object-fit: contain !important;
+    margin: 2px auto !important;
+    display: block !important;
+  }
 
   @media print {
     @page {
@@ -1996,6 +2019,7 @@ function cetakSuratDonasi() {
                 elNomor.innerText = `: ${baseNomor} (${i + 1}/${selectedDonasi.length})`;
             }
             const clone = area.cloneNode(true);
+            clone.querySelectorAll('img').forEach(im => { const raw = im.getAttribute('src'); if (raw) im.src = new URL(raw, window.location.href).href; });
             clone.removeAttribute('id');
             itemsHtml.push(clone.outerHTML);
         }
@@ -2004,6 +2028,7 @@ function cetakSuratDonasi() {
     } else {
         generateSuratDonasiPreview();
         const clone = area.cloneNode(true);
+            clone.querySelectorAll('img').forEach(im => { const raw = im.getAttribute('src'); if (raw) im.src = new URL(raw, window.location.href).href; });
         clone.removeAttribute('id');
         itemsHtml.push(clone.outerHTML);
     }
