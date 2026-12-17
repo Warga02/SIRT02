@@ -52,7 +52,7 @@
             <!-- Header Login Resmi -->
             <div class="civic-official-banner px-8 pt-7 pb-6 text-center text-white relative">
                 <div class="w-24 h-24 rounded-2xl mx-auto mb-3 bg-white p-1.5 shadow-xl ring-2 ring-amber-400/60 relative z-10 flex items-center justify-center">
-                    <img src="assets/logo.jpg" alt="Logo SIRT 02 / RW 02" title="Klik untuk memperbesar logo" onclick="openLogoPreviewModal(this.src, this.alt, 'RT 02 / RW 02 • Kampung ASI Desa Jati Kulon')" class="w-full h-full rounded-xl object-contain cursor-pointer hover:scale-105 transition-transform">
+                    <img src="assets/logo.jpg" alt="Logo SIRT 02 / RW 02" title="Klik untuk memperbesar logo" onclick="openLogoPreviewModal(this.src, this.alt, 'RT 02 / RW 02 • Kampung ASI Desa Jati Kulon')" class="w-full h-full rounded-xl object-contain cursor-pointer logo-anim-spin">
                 </div>
                 <h1 class="font-serif-official text-xl font-bold tracking-wide text-white relative z-10">RT 02 / RW 02 • GUYUB RUKUN</h1>
                 <p class="text-[11px] text-slate-200/90 font-medium mt-0.5 relative z-10">Kampung ASI • Desa Jati Kulon, Kec. Jati, Kab. Kudus</p>
@@ -87,7 +87,8 @@
                         <i class="fa-solid fa-right-to-bracket text-sm"></i>
                     </button>
                 </form>
-             </div>
+
+                            </div>
         </div>
     </div>
 
@@ -104,13 +105,14 @@
         <div class="flex flex-1 h-screen overflow-hidden">
 
             <!-- SIDEBAR -->
-            <aside id="sidebar" class="no-print bg-slate-900 text-slate-300 w-64 flex-shrink-0 flex flex-col justify-between transition-all duration-300 absolute md:relative z-30 h-full -translate-x-full md:translate-x-0 shadow-xl">
+            <div id="mobile-sidebar-backdrop" class="no-print fixed inset-0 bg-slate-950/60 backdrop-blur-[1px] z-20 hidden md:hidden" aria-hidden="true"></div>
+                <aside id="sidebar" class="no-print bg-slate-900 text-slate-300 w-[82vw] max-w-[18rem] sm:w-64 flex-shrink-0 flex flex-col justify-between transition-all duration-300 absolute md:relative z-30 h-full -translate-x-full md:translate-x-0 shadow-xl">
                 <div>
                     <!-- Brand Header -->
                     <div class="h-16 flex items-center justify-between px-4 bg-slate-950/95 border-b border-amber-400/25">
                         <div class="flex items-center space-x-3">
                             <div class="w-10 h-10 rounded-xl bg-white p-0.5 flex items-center justify-center shadow-md ring-1 ring-amber-400/60 shrink-0">
-                                <img src="assets/logo.jpg" alt="Logo RT 02" title="Klik untuk memperbesar logo" onclick="openLogoPreviewModal(this.src, this.alt, 'SIRT 02 / RW 02 • Rukun Damai Sejahtera')" class="w-full h-full rounded-lg object-contain cursor-pointer hover:scale-105 transition-transform">
+                                <img src="assets/logo.jpg" alt="Logo RT 02" title="Klik untuk memperbesar logo" onclick="openLogoPreviewModal(this.src, this.alt, 'SIRT 02 / RW 02 • Rukun Damai Sejahtera')" class="w-full h-full rounded-lg object-contain cursor-pointer logo-anim-spin">
                             </div>
                             <div>
                                 <h2 class="font-bold text-white text-sm tracking-wide leading-tight">SIRT 02 / RW 02</h2>
@@ -205,19 +207,19 @@
             <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
 
                 <!-- NAVBAR TOPBAR -->
-                <header class="no-print min-h-[3.75rem] py-2 bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-xs flex items-center justify-between gap-2 px-3 sm:px-4 md:px-6 z-20 shrink-0">
+                <header class="no-print min-h-[3.5rem] py-2 bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-xs flex items-center justify-between gap-2 px-2.5 sm:px-4 md:px-6 z-20 shrink-0">
                     <div class="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
-                        <button id="open-sidebar-btn" class="md:hidden shrink-0 p-2 text-slate-600 hover:bg-slate-100 rounded-lg">
-                            <i class="fa-solid fa-bars text-lg"></i>
+                        <button id="open-sidebar-btn" type="button" aria-label="Buka Menu Navigasi" class="md:hidden shrink-0 w-10 h-10 inline-flex items-center justify-center text-slate-700 hover:bg-slate-100 active:bg-slate-200 rounded-xl border border-slate-200/80">
+                            <i class="fa-solid fa-bars text-base"></i>
                         </button>
                         <div class="min-w-0 flex-1">
                             <p class="hidden sm:block text-[10px] font-bold uppercase tracking-widest text-amber-700">Sistem Administrasi Digital</p>
-                            <h1 id="page-title" class="text-sm sm:text-base md:text-lg font-extrabold text-slate-900 tracking-tight leading-snug line-clamp-2 break-words">Dashboard Statistik</h1>
+                            <h1 id="page-title" class="text-[13px] sm:text-base md:text-lg font-extrabold text-slate-900 tracking-tight leading-snug line-clamp-2 break-words">Dashboard Statistik</h1>
                         </div>
                     </div>
 
-                    <div class="flex items-center gap-3 shrink-0">
-                        <div class="hidden sm:block text-right leading-snug">
+                    <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                        <div class="hidden md:block text-right leading-snug">
                             <p class="font-serif-official text-sm font-bold bg-gradient-to-r from-slate-900 via-sky-900 to-amber-700 bg-clip-text text-transparent tracking-wide">Rukun Damai Sejahtera</p>
                             <p class="text-[11px] font-semibold text-sky-700">RT 02 / RW 02 • Desa Jati Kulon, Kudus</p>
                         </div>
@@ -226,7 +228,7 @@
                             alt="Logo Guyub Rukun RT 02 RW 02 Jati Kulon"
                             title="Klik untuk memperbesar logo"
                             onclick="openLogoPreviewModal(this.src, this.alt, 'Rukun Damai Sejahtera • RT 02 / RW 02')"
-                            class="w-11 h-11 md:w-12 md:h-12 rounded-full object-contain bg-white border-2 border-amber-400/70 shadow-sm p-0.5 cursor-pointer hover:scale-105 transition-transform"
+                            class="w-9 h-9 sm:w-11 sm:h-11 md:w-12 md:h-12 rounded-full object-contain bg-white border-2 border-amber-400/70 shadow-sm p-0.5 cursor-pointer shrink-0 logo-anim-spin"
                         />
                     </div>
 
@@ -1380,9 +1382,9 @@
                                             <p class="text-xs text-slate-500">Matriks pencatatan status iuran bulanan warga RT 02</p>
                                         </div>
                                     </div>
-                                    <div class="flex items-center space-x-2 sm:ml-4">
-                                        <label class="text-xs font-bold text-slate-600 uppercase">Tahun:</label>
-                                        <select id="iuran-filter-tahun" onchange="renderIuranTable()" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-sky-700 focus:ring-2 focus:ring-sky-500 outline-none">
+                                    <div class="flex items-center gap-2 shrink-0 sm:ml-4">
+                                        <label class="text-xs font-bold text-slate-600 uppercase whitespace-nowrap shrink-0">Tahun:</label>
+                                        <select id="iuran-filter-tahun" onchange="renderIuranTable()" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-sky-700 focus:ring-2 focus:ring-sky-500 outline-none shrink-0 whitespace-nowrap">
                                         </select>
                                     </div>
                                 </div>
@@ -1937,18 +1939,8 @@
 <div id="view-pengaturan" class="tab-content space-y-6 hidden">
                         <!-- BACKUP & RESTORE DATA SISTEM -->
                         <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm max-w-2xl space-y-4">
-                            <div class="border-b border-slate-100 pb-3">
-                                <h3 class="font-bold text-slate-800 text-base flex items-center gap-2">
-                                    <i class="fa-solid fa-database text-indigo-600"></i>
-                                    <span>Backup & Restore Snapshot Data (JSON)</span>
-                                </h3>
-                                <p class="text-xs text-slate-500 mt-0.5">Simpan cadangan seluruh data aplikasi (Warga, KK, Kas, Iuran, Arisan, Kegiatan, Pengaturan & Akun) atau pulihkan dari file JSON.</p>
-                            </div>
-                            <div class="flex flex-wrap items-center gap-3">
-                                <button type="button" onclick="exportSystemBackupJSON()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition flex items-center gap-2 shadow-sm">
-                                    <i class="fa-solid fa-file-arrow-down"></i>
-                                    <span>Download Backup JSON</span>
-                                </button>
+                            <div id="autobackup-panel-container"></div>
+                            <div class="border-t border-slate-100 pt-4 flex flex-wrap items-center gap-3">
                                 <button type="button" onclick="triggerRestoreSystemJSON()" class="px-4 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold rounded-xl transition flex items-center gap-2">
                                     <i class="fa-solid fa-file-arrow-up"></i>
                                     <span>Restore Backup JSON</span>
@@ -2400,20 +2392,20 @@
 
     <!-- JAVASCRIPT LOGIC MODULAR -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="js/supabase-client.js?v=90"></script>
-    <script src="js/data.js?v=90"></script>
-    <script src="js/warga.js?v=90"></script>
-    <script src="js/kk.js?v=90"></script>
-    <script src="js/keuangan.js?v=90"></script>
-    <script src="js/iuranrt.js?v=90"></script>
-    <script src="js/arisanrt.js?v=90"></script>
-    <script src="js/surat.js?v=90"></script>
-    <script src="js/user_management.js?v=90"></script>
-    <script src="js/pengaduan.js?v=90"></script>
-    <script src="js/informasi.js?v=90"></script>
-    <script src="js/laporan-kegiatan.js?v=90"></script>
-    <script src="js/laporan-kas.js?v=90"></script>
-    <script src="js/main.js?v=90"></script>
+    <script src="js/supabase-client.js?v=105"></script>
+    <script src="js/data.js?v=105"></script>
+    <script src="js/warga.js?v=105"></script>
+    <script src="js/kk.js?v=105"></script>
+    <script src="js/keuangan.js?v=105"></script>
+    <script src="js/iuranrt.js?v=105"></script>
+    <script src="js/arisanrt.js?v=105"></script>
+    <script src="js/surat.js?v=105"></script>
+    <script src="js/user_management.js?v=105"></script>
+    <script src="js/pengaduan.js?v=105"></script>
+    <script src="js/informasi.js?v=105"></script>
+    <script src="js/laporan-kegiatan.js?v=105"></script>
+    <script src="js/laporan-kas.js?v=105"></script>
+    <script src="js/main.js?v=105"></script>
     <!-- Modal Transaksi Kegiatan -->
     <div id="modalKegiatan" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center hidden">
         <div class="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl space-y-4">
@@ -2489,7 +2481,7 @@
                 <i class="fa-solid fa-xmark text-sm"></i>
             </button>
             <div class="w-56 h-56 sm:w-64 sm:h-64 mx-auto rounded-2xl bg-slate-50 border border-slate-200 p-3 flex items-center justify-center shadow-inner">
-                <img id="logo-preview-img" src="assets/logo.jpg" alt="Logo RT 02 / RW 02" class="max-w-full max-h-full object-contain rounded-xl select-none">
+                <img id="logo-preview-img" src="assets/logo.jpg" alt="Logo RT 02 / RW 02" class="max-w-full max-h-full object-contain rounded-xl select-none logo-anim-spin">
             </div>
             <div class="space-y-0.5">
                 <p id="logo-preview-caption" class="font-serif-official text-base font-bold text-slate-900">Rukun Damai Sejahtera • RT 02 / RW 02</p>
