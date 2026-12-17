@@ -34,23 +34,33 @@ function logUserActivity(action, detail) {
         detail
     });
 
-    // Simpan maksimal 50 log terbaru agar LocalStorage tetap ringan
-    if (systemActivityLogs.length > 50) {
-        systemActivityLogs = systemActivityLogs.slice(0, 50);
+    // Simpan maksimal 200 log terbaru agar riwayat audit tetap lengkap
+    if (systemActivityLogs.length > 200) {
+        systemActivityLogs = systemActivityLogs.slice(0, 200);
     }
 
+    window.systemActivityLogs = systemActivityLogs;
     localStorage.setItem('rt_activity_logs', JSON.stringify(systemActivityLogs));
     renderActivityLogsPanel();
+    if (typeof pushAuditLogsToSupabase === 'function') {
+        pushAuditLogsToSupabase([systemActivityLogs[0]]);
+    } else if (typeof pushToSupabase === 'function') {
+        pushToSupabase();
+    }
 }
 
-function clearActivityLogs() {
+async function clearActivityLogs() {
     if (!currentUser || !['admin', 'ketua'].includes(currentUser.role)) {
         alert('Hanya Super Admin atau Ketua RT yang dapat menghapus log aktivitas.');
         return;
     }
     if (confirm('Hapus seluruh riwayat log aktivitas sistem?')) {
         systemActivityLogs = [];
+        window.systemActivityLogs = [];
         localStorage.setItem('rt_activity_logs', JSON.stringify(systemActivityLogs));
+        if (typeof clearAuditLogsFromSupabase === 'function') {
+            await clearAuditLogsFromSupabase();
+        }
         renderActivityLogsPanel();
         if (typeof showToast === 'function') showToast('Riwayat log aktivitas berhasil dibersihkan.', 'info');
     }
@@ -135,6 +145,9 @@ function processLogin(e) {
         saveState();
         logUserActivity('Login Sistem', `Berhasil masuk menggunakan akun "${foundUser.username}".`);
         showMainApp();
+        if (window.AndroidNative && typeof window.AndroidNative.syncUserRole === 'function') {
+            window.AndroidNative.syncUserRole(foundUser.role || '');
+        }
         showToast(`Selamat datang kembali, ${foundUser.name}!`);
     } else {
         errorEl.innerText = "Username atau password salah! (Coba demo: admin / 123)";
@@ -153,6 +166,9 @@ function forceAutoLogoutOnClose() {
     try {
         sessionStorage.removeItem('rt_current_user');
         localStorage.removeItem('rt_current_user');
+        if (window.AndroidNative && typeof window.AndroidNative.syncUserRole === 'function') {
+            window.AndroidNative.syncUserRole('');
+        }
     } catch (e) {}
 }
 

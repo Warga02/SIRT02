@@ -1,13 +1,33 @@
+const RT_PRIVILEGED_NIK_KK_ROLES = ['admin', 'ketua', 'sekretaris', 'bendahara'];
+
+function isPrivilegedNikKkUser() {
+    const u = (typeof currentUser !== 'undefined' && currentUser)
+        ? currentUser
+        : (() => {
+            try {
+                const raw = localStorage.getItem('rt_current_user') || sessionStorage.getItem('rt_current_user');
+                return raw ? JSON.parse(raw) : null;
+            } catch (e) {
+                return null;
+            }
+        })();
+    if (!u || !u.role) return false;
+    const roleLower = String(u.role).trim().toLowerCase();
+    return RT_PRIVILEGED_NIK_KK_ROLES.includes(roleLower);
+}
+
 function canViewNikKk() {
-    if (!currentUser) return false;
-    if (currentUser.role === 'warga') return false;
+    if (isPrivilegedNikKkUser()) return true;
+    if (typeof currentUser === 'undefined' || !currentUser) return false;
+    if (String(currentUser.role || '').trim().toLowerCase() === 'warga') return false;
     return true;
 }
 
 function maskNIK(nik, id) {
-    if (unmaskedNiks[id]) return nik;
-    if (!nik || nik.length < 16) return nik;
-    return nik.substring(0, 6) + '******' + nik.substring(12);
+    const cleanNik = nik || '';
+    if (isPrivilegedNikKkUser() || unmaskedNiks[id]) return cleanNik;
+    if (!cleanNik || cleanNik.length < 16) return cleanNik;
+    return cleanNik.substring(0, 6) + '******' + cleanNik.substring(12);
 }
 
 function toggleUnmask(id) {
@@ -160,6 +180,96 @@ function updateTopbarWargaActions() {
     }
 }
 
+function buildWargaElegantCardHtml(w, idx, showNikKk, canManageWarga) {
+    const initial = (w.nama || '?').trim().charAt(0).toUpperCase() || '?';
+    const statusBadgeClass = w.statustinggal === 'Tetap'
+        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/80'
+        : w.statustinggal === 'Kontrak'
+            ? 'bg-amber-50 text-amber-700 border border-amber-200/80'
+            : 'bg-purple-50 text-purple-700 border border-purple-200/80';
+
+    return `
+        <article class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-3.5 space-y-3 warga-mobile-card">
+            <div class="flex items-start justify-between gap-2.5">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white font-extrabold text-sm flex items-center justify-center shrink-0 shadow-xs">
+                        ${initial}
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-[11px] font-bold text-slate-400">#${idx + 1}</span>
+                            <h4 class="font-extrabold text-slate-900 text-sm leading-snug truncate">${w.nama || '-'}</h4>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-0.5 whitespace-nowrap">
+                            ${w.gender || '-'} • <span class="font-medium text-slate-700">${w.hp || '-'}</span>
+                        </p>
+                    </div>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 ${statusBadgeClass}">
+                    ${w.statustinggal || '-'}
+                </span>
+            </div>
+
+            <div class="rounded-xl bg-slate-50/90 border border-slate-100 p-2.5 space-y-1.5 text-xs">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-slate-500 font-medium shrink-0">Alamat / No. Rumah</span>
+                    <span class="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-800 font-bold whitespace-nowrap">Blok ${w.norumah || '-'}</span>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-slate-500 font-medium shrink-0">Pekerjaan</span>
+                    <span class="font-semibold text-slate-800 text-right">${w.pekerjaan || '-'}</span>
+                </div>
+                ${showNikKk ? `
+                <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/60">
+                    <span class="text-slate-500 font-medium shrink-0">NIK</span>
+                    <div class="flex items-center gap-1 font-mono text-[11px] font-semibold text-slate-800 whitespace-nowrap">
+                        <span>${maskNIK(w.nik, w.id)}</span>
+                        <button type="button" onclick="toggleUnmask(${w.id})" class="p-1 text-slate-400 hover:text-sky-600 rounded" title="Lihat / Sembunyikan NIK">
+                            <i class="fa-regular ${unmaskedNiks[w.id] ? 'fa-eye-slash' : 'fa-eye'}"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-slate-500 font-medium shrink-0">No. KK</span>
+                    <span class="font-mono text-[11px] font-semibold text-slate-700 whitespace-nowrap">${w.kk || '-'}</span>
+                </div>
+                ` : `
+                <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/60">
+                    <span class="text-slate-500 font-medium shrink-0">NIK & KK</span>
+                    <span class="px-2 py-0.5 bg-slate-200/70 text-slate-500 rounded text-[11px] italic">Disembunyikan</span>
+                </div>
+                `}
+                ${canManageWarga ? `
+                <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/60">
+                    <span class="text-slate-500 font-medium shrink-0">Status Bansos</span>
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap ${
+                        w.bansos === 'Ya'
+                            ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                            : 'bg-slate-200/70 text-slate-600'
+                    }">
+                        ${w.bansos === 'Ya' ? 'Penerima Bansos' : 'Bukan Penerima'}
+                    </span>
+                </div>
+                ` : ''}
+            </div>
+
+            <div class="flex items-center justify-end gap-1.5 pt-0.5">
+                <button type="button" onclick="openDetailModal(${w.id})" class="px-3 py-1.5 text-xs font-bold rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200/70 transition">
+                    <i class="fa-solid fa-circle-info mr-1"></i>Detail
+                </button>
+                ${canManageWarga ? `
+                <button type="button" onclick="openWargaModal(${w.id})" class="px-3 py-1.5 text-xs font-bold rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/70 transition">
+                    <i class="fa-solid fa-pen-to-square mr-1"></i>Edit
+                </button>
+                <button type="button" onclick="deleteWarga(${w.id})" class="px-3 py-1.5 text-xs font-bold rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/70 transition">
+                    <i class="fa-solid fa-trash mr-1"></i>Hapus
+                </button>
+                ` : ''}
+            </div>
+        </article>
+    `;
+}
+
 function renderWargaTable() {
     if (!document.getElementById('search-input')) {
         renderWargaFilterToolbar();
@@ -172,10 +282,22 @@ function renderWargaTable() {
     const list = filterWargaData();
     const tbody = document.getElementById('warga-table-body');
     const gridContainer = document.getElementById('warga-grid-container');
+    const tableContainer = document.getElementById('warga-table-container');
 
     if (!tbody || !gridContainer) return;
     tbody.innerHTML = '';
     gridContainer.innerHTML = '';
+
+    let mobileCardsWrap = document.getElementById('warga-mobile-cards');
+    if (!mobileCardsWrap && tableContainer) {
+        mobileCardsWrap = document.createElement('div');
+        mobileCardsWrap.id = 'warga-mobile-cards';
+        mobileCardsWrap.className = 'block md:hidden space-y-3 p-3 bg-slate-50/60';
+        tableContainer.insertBefore(mobileCardsWrap, tableContainer.firstChild);
+    }
+    if (mobileCardsWrap) {
+        mobileCardsWrap.innerHTML = '';
+    }
 
     const canManageWarga = typeof canWritePage === 'function'
         ? canWritePage('warga')
@@ -193,6 +315,9 @@ function renderWargaTable() {
 
     if (list.length === 0) {
         tbody.innerHTML = `<tr><td colspan="${colCount}" class="text-center py-6 text-slate-400 text-xs">Tidak ada data warga yang sesuai.</td></tr>`;
+        if (mobileCardsWrap) {
+            mobileCardsWrap.innerHTML = `<div class="text-center py-6 text-slate-400 text-xs bg-white rounded-2xl border border-slate-100">Tidak ada data warga yang sesuai.</div>`;
+        }
         gridContainer.innerHTML = `<div class="col-span-full text-center py-6 text-slate-400 text-xs">Tidak ada data warga yang sesuai.</div>`;
         return;
     }
@@ -201,35 +326,37 @@ function renderWargaTable() {
         const tr = document.createElement('tr');
         tr.className = "hover:bg-slate-50/80 transition border-b border-slate-100";
         tr.innerHTML = `
-            <td class="py-3 px-3 text-center text-xs font-semibold text-slate-500">${idx + 1}</td>
-            <td class="py-3 px-4 flex items-center space-x-3">
-                <div class="w-8 h-8 rounded-full bg-sky-100 text-sky-700 font-bold text-xs flex items-center justify-center">
-                    ${w.nama.charAt(0)}
-                </div>
-                <div>
-                    <p class="font-bold text-slate-800 text-sm">${w.nama}</p>
-                    <p class="text-[11px] text-slate-400">${w.gender} • ${w.hp}</p>
+            <td class="py-3 px-3 text-center text-xs font-semibold text-slate-500 whitespace-nowrap">${idx + 1}</td>
+            <td class="py-3 px-4">
+                <div class="flex items-center space-x-3 min-w-[170px]">
+                    <div class="w-8 h-8 rounded-full bg-sky-100 text-sky-700 font-bold text-xs flex items-center justify-center shrink-0">
+                        ${(w.nama || '?').charAt(0)}
+                    </div>
+                    <div class="min-w-0">
+                        <p class="font-bold text-slate-800 text-sm whitespace-nowrap">${w.nama}</p>
+                        <p class="text-[11px] text-slate-400 whitespace-nowrap">${w.gender} • ${w.hp}</p>
+                    </div>
                 </div>
             </td>
-            <td class="py-3 px-4 font-mono text-xs">
+            <td class="py-3 px-4 font-mono text-xs whitespace-nowrap">
                 ${showNikKk ? `
                 <div class="flex items-center space-x-1.5">
                     <span>${maskNIK(w.nik, w.id)}</span>
                     <button onclick="toggleUnmask(${w.id})" class="text-slate-400 hover:text-sky-600 px-1">
-                        <i class="regular ${unmaskedNiks[w.id] ? 'fa-eye-slash' : 'fa-eye'}"></i>
+                        <i class="fa-regular ${unmaskedNiks[w.id] ? 'fa-eye-slash' : 'fa-eye'}"></i>
                     </button>
                 </div>
-                <p class="text-[10px] text-slate-400">KK: ${w.kk}</p>
+                <p class="text-[10px] text-slate-400 whitespace-nowrap">KK: ${w.kk}</p>
                 ` : `
-                <span class="px-2 py-0.5 bg-slate-100 text-slate-400 rounded text-[11px] font-sans italic">Disembunyikan</span>
+                <span class="px-2 py-0.5 bg-slate-100 text-slate-400 rounded text-[11px] font-sans italic whitespace-nowrap">Disembunyikan</span>
                 `}
             </td>
-            <td class="py-3 px-4">
-                <span class="px-2 py-0.5 bg-slate-100 text-slate-700 rounded-md font-semibold text-xs">Blok ${w.norumah}</span>
+            <td class="py-3 px-4 whitespace-nowrap">
+                <span class="px-2 py-0.5 bg-slate-100 text-slate-700 rounded-md font-semibold text-xs whitespace-nowrap">Blok ${w.norumah}</span>
             </td>
-            <td class="py-3 px-4 text-xs text-slate-600">${w.pekerjaan}</td>
-            <td class="py-3 px-4">
-                <span class="px-2 py-0.5 rounded-full text-[11px] font-medium ${
+            <td class="py-3 px-4 text-xs text-slate-600 whitespace-nowrap">${w.pekerjaan}</td>
+            <td class="py-3 px-4 whitespace-nowrap">
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap ${
                     w.statustinggal === 'Tetap' ? 'bg-emerald-50 text-emerald-700' :
                     w.statustinggal === 'Kontrak' ? 'bg-amber-50 text-amber-700' : 'bg-purple-50 text-purple-700'
                 }">
@@ -237,15 +364,15 @@ function renderWargaTable() {
                 </span>
             </td>
             ${canManageWarga ? `
-            <td class="py-3 px-4 text-center">
-                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${
+            <td class="py-3 px-4 text-center whitespace-nowrap">
+                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold whitespace-nowrap ${
                     w.bansos === 'Ya' ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-slate-100 text-slate-500 border border-slate-200'
                 }">
                     ${w.bansos === 'Ya' ? '<i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i>Penerima' : 'Bukan'}
                 </span>
             </td>
             ` : ''}
-            <td class="py-3 px-4 text-center space-x-1">
+            <td class="py-3 px-4 text-center space-x-1 whitespace-nowrap">
                 <button onclick="openDetailModal(${w.id})" title="Detail" class="p-1.5 text-sky-600 hover:bg-sky-50 rounded-lg"><i class="fa-solid fa-circle-info"></i></button>
                 ${canManageWarga ? `
                 <button onclick="openWargaModal(${w.id})" title="Edit" class="p-1.5 text-amber-600 hover:bg-amber-50 rounded-lg"><i class="fa-solid fa-pen-to-square"></i></button>
@@ -255,33 +382,37 @@ function renderWargaTable() {
         `;
         tbody.appendChild(tr);
 
+        if (mobileCardsWrap) {
+            mobileCardsWrap.insertAdjacentHTML('beforeend', buildWargaElegantCardHtml(w, idx, showNikKk, canManageWarga));
+        }
+
         const card = document.createElement('div');
         card.className = "bg-white p-4 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition space-y-3";
         card.innerHTML = `
-            <div class="flex justify-between items-start">
-                <div class="flex items-center space-x-3">
-                    <div class="w-10 h-10 rounded-full bg-sky-100 text-sky-700 font-bold text-sm flex items-center justify-center">
-                        ${w.nama.charAt(0)}
+            <div class="flex justify-between items-start gap-2">
+                <div class="flex items-center space-x-3 min-w-0">
+                    <div class="w-10 h-10 rounded-full bg-sky-100 text-sky-700 font-bold text-sm flex items-center justify-center shrink-0">
+                        ${(w.nama || '?').charAt(0)}
                     </div>
-                    <div>
-                        <h4 class="font-bold text-slate-800 text-sm">${w.nama}</h4>
-                        <span class="text-[10px] bg-slate-100 px-2 py-0.5 rounded text-slate-600 font-medium">Blok ${w.norumah}</span>
+                    <div class="min-w-0">
+                        <h4 class="font-bold text-slate-800 text-sm truncate">${w.nama}</h4>
+                        <span class="text-[10px] bg-slate-100 px-2 py-0.5 rounded text-slate-600 font-medium whitespace-nowrap">Blok ${w.norumah}</span>
                     </div>
                 </div>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 ${
                     w.statustinggal === 'Tetap' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
                 }">${w.statustinggal}</span>
             </div>
 
             <div class="text-xs space-y-1 font-mono text-slate-500 pt-2 border-t border-slate-50">
-                <p class="flex justify-between">
-                    <span>NIK:</span>
-                    <strong class="${showNikKk ? 'text-slate-700' : 'text-slate-400 font-sans italic'}">
+                <p class="flex justify-between gap-2">
+                    <span class="shrink-0">NIK:</span>
+                    <strong class="${showNikKk ? 'text-slate-700 whitespace-nowrap' : 'text-slate-400 font-sans italic'}">
                         ${showNikKk ? maskNIK(w.nik, w.id) : 'Disembunyikan'}
                     </strong>
                 </p>
-                ${showNikKk ? `<p class="flex justify-between"><span>KK:</span> <span class="text-slate-600">${w.kk}</span></p>` : ''}
-                <p class="flex justify-between"><span>Pekerjaan:</span> <span class="font-sans text-slate-600">${w.pekerjaan}</span></p>
+                ${showNikKk ? `<p class="flex justify-between gap-2"><span class="shrink-0">KK:</span> <span class="text-slate-600 whitespace-nowrap">${w.kk}</span></p>` : ''}
+                <p class="flex justify-between gap-2"><span class="shrink-0">Pekerjaan:</span> <span class="font-sans text-slate-600 text-right">${w.pekerjaan}</span></p>
             </div>
 
             <div class="flex justify-end space-x-2 pt-2 border-t border-slate-100">
@@ -293,8 +424,6 @@ function renderWargaTable() {
             </div>
         `;
         gridContainer.appendChild(card);
-
-        
     });
 }
 

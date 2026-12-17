@@ -722,17 +722,12 @@ function renderIuranTable() {
 }
 
 function updateIuranTableScrollState(rowCount) {
-    const wrapper = document.getElementById('iuran-table-scroll-wrapper');
-    if (!wrapper) return;
-
-    wrapper.classList.remove('overflow-x-auto', 'overflow-x-hidden', 'overflow-y-auto', 'overflow-y-visible', 'max-h-[560px]');
-    wrapper.classList.add('overflow-x-auto', 'w-full');
-
-    if (rowCount > 10) {
-        wrapper.classList.add('overflow-y-auto', 'max-h-[560px]');
-    } else {
-        wrapper.classList.add('overflow-y-visible');
-    }
+    const container = document.getElementById('iuran-table-container');
+    if (!container) return;
+    container.classList.add('rt-scroll-frame', 'rt-scroll-frame-matrix');
+    container.style.overflowX = 'auto';
+    container.style.overflowY = rowCount > 6 ? 'auto' : 'hidden';
+    container.style.webkitOverflowScrolling = 'touch';
 }
 
 function showMatrixInvalidFormatNotice(namaWarga, bulanKey, year) {

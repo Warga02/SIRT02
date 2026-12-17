@@ -9,6 +9,9 @@ window.onload = function() {
         showLoginScreen();
     } else {
         showMainApp();
+        if (window.AndroidNative && typeof window.AndroidNative.syncUserRole === 'function') {
+            window.AndroidNative.syncUserRole(currentUser.role || '');
+        }
     }
 
     setTanggalOtomatis();
@@ -119,6 +122,9 @@ function switchTab(tabId) {
         if (tabId === 'laporan-kas' && typeof renderLaporanKas === 'function') {
             renderLaporanKas();
         }
+        if (tabId === 'pengaturan' && typeof renderAutoBackupStatusUI === 'function') {
+            renderAutoBackupStatusUI();
+        }
 
     } catch (err) {
         console.error('Error in switchTab:', err);
@@ -149,24 +155,59 @@ function switchTab(tabId) {
     }
 
     if (window.innerWidth < 768) {
-        document.getElementById('sidebar').classList.add('-translate-x-full');
+        closeMobileDrawer();
     }
     hideSidebarLeft();
+}
+
+function closeMobileDrawer() {
+    const sidebar = document.getElementById('sidebar');
+    const backdrop = document.getElementById('mobile-sidebar-backdrop');
+    if (sidebar && window.innerWidth < 768) {
+        sidebar.classList.add('-translate-x-full');
+    }
+    if (backdrop) {
+        backdrop.classList.add('hidden');
+    }
+}
+
+function openMobileDrawer() {
+    const sidebar = document.getElementById('sidebar');
+    const backdrop = document.getElementById('mobile-sidebar-backdrop');
+    if (sidebar) {
+        sidebar.classList.remove('-translate-x-full');
+    }
+    if (backdrop && window.innerWidth < 768) {
+        backdrop.classList.remove('hidden');
+    }
 }
 
 function setupSidebarMobile() {
     const btnOpen = document.getElementById('open-sidebar-btn');
     const btnClose = document.getElementById('close-sidebar-btn');
+    const backdrop = document.getElementById('mobile-sidebar-backdrop');
     if (btnOpen) {
-        btnOpen.addEventListener('click', () => {
-            document.getElementById('sidebar').classList.remove('-translate-x-full');
+        btnOpen.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openMobileDrawer();
         });
     }
     if (btnClose) {
-        btnClose.addEventListener('click', () => {
-            document.getElementById('sidebar').classList.add('-translate-x-full');
+        btnClose.addEventListener('click', (e) => {
+            e.stopPropagation();
+            closeMobileDrawer();
         });
     }
+    if (backdrop) {
+        backdrop.addEventListener('click', () => {
+            closeMobileDrawer();
+        });
+    }
+    window.addEventListener('resize', () => {
+        if (window.innerWidth >= 768 && backdrop) {
+            backdrop.classList.add('hidden');
+        }
+    });
 }
 
 function populateDropdowns() {

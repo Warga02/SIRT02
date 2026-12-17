@@ -23,8 +23,8 @@ const initialUsers = [
     { 
         id: 2, 
         username: 'ketua', 
-        name: 'Ketua', 
-        role: 'Bp/Ibu ketua', 
+        name: 'Pak Budi Santoso', 
+        role: 'ketua', 
         password: '123',
         pagePermissions: {
             dashboard: { write: true, read: true, hidden: false },
@@ -44,7 +44,7 @@ const initialUsers = [
     { 
         id: 3, 
         username: 'bendahara', 
-        name: 'Bp/Ibu Bendahara', 
+        name: 'Ibu Ratna Pertiwi', 
         role: 'bendahara', 
         password: '123',
         pagePermissions: {
@@ -65,7 +65,7 @@ const initialUsers = [
     { 
         id: 4, 
         username: 'sekretaris', 
-        name: 'Bp/Ibu Sekretaris', 
+        name: 'Bpk. Hendra Gunawan', 
         role: 'sekretaris', 
         password: '123',
         pagePermissions: {
@@ -86,7 +86,7 @@ const initialUsers = [
     { 
         id: 5, 
         username: 'warga', 
-        name: 'Bp/Ibu Warga', 
+        name: 'Abdi Bagus Wijaya', 
         role: 'warga', 
         password: '123', 
         wargaId: 1,

@@ -29,7 +29,7 @@ async function pullFromSupabase() {
     try {
         const [
             wargaRes, kasRes, aduRes, infoRes, suratRes,
-            iuranRes, arisanRes, kegRes, settingsRes, usersRes
+            iuranRes, arisanRes, kegRes, settingsRes, usersRes, auditRes
         ] = await Promise.all([
             client.from('warga').select('*').order('id', { ascending: true }),
             client.from('jurnal_kas').select('*').order('tanggal', { ascending: true }),
@@ -40,7 +40,8 @@ async function pullFromSupabase() {
             client.from('arisan_bulanan').select('*').order('id', { ascending: true }),
             client.from('kegiatan_laporan').select('*').order('tanggal', { ascending: true }),
             client.from('app_settings').select('*'),
-            client.from('users').select('*').order('id', { ascending: true })
+            client.from('users').select('*').order('id', { ascending: true }),
+            client.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(200)
         ]);
 
         if (Array.isArray(wargaRes.data) && wargaRes.data.length) {
@@ -117,6 +118,24 @@ async function pullFromSupabase() {
                 petugas: r.petugas || ''
             }));
             localStorage.setItem('rt_surat_archive', JSON.stringify(dataSuratArchive));
+        }
+
+        if (auditRes && !auditRes.error && Array.isArray(auditRes.data)) {
+            const pulledLogs = auditRes.data.map(r => ({
+                id: Number(r.id),
+                timestamp: r.timestamp_label || '',
+                actor: r.actor || 'Sistem',
+                action: r.action || 'Aktivitas',
+                detail: r.detail || ''
+            }));
+            if (typeof systemActivityLogs !== 'undefined') {
+                systemActivityLogs = pulledLogs;
+            }
+            window.systemActivityLogs = pulledLogs;
+            localStorage.setItem('rt_activity_logs', JSON.stringify(pulledLogs));
+            if (typeof renderActivityLogsPanel === 'function') {
+                renderActivityLogsPanel();
+            }
         }
 
         if (Array.isArray(iuranRes.data) && iuranRes.data.length) {
@@ -300,6 +319,23 @@ async function executePushToSupabase() {
                 petugas: s.petugas || null
             }));
             await client.from('surat_arsip').upsert(payloadSurat, { onConflict: 'id' });
+        }
+
+        const logsToSync = (typeof systemActivityLogs !== 'undefined' && Array.isArray(systemActivityLogs))
+            ? systemActivityLogs
+            : (Array.isArray(window.systemActivityLogs) ? window.systemActivityLogs : []);
+        if (logsToSync.length) {
+            const payloadLogs = logsToSync.slice(0, 200).map(l => ({
+                id: Number(l.id),
+                timestamp_label: String(l.timestamp || ''),
+                actor: String(l.actor || 'Sistem'),
+                action: String(l.action || 'Aktivitas'),
+                detail: String(l.detail || '')
+            }));
+            const { error: auditErr } = await client.from('audit_logs').upsert(payloadLogs, { onConflict: 'id' });
+            if (auditErr) {
+                console.warn('Sinkronisasi audit_logs ke Supabase tertunda/gagal:', auditErr.message || auditErr);
+            }
         }
 
         if (Array.isArray(dataPengaduan) && dataPengaduan.length) {
@@ -525,5 +561,743 @@ async function uploadImageToSupabaseStorage(file, folderName = 'uploads') {
     } catch (err) {
         console.warn('Terjadi kesalahan saat mengunggah gambar ke Supabase Storage:', err);
         return { url: compressed.dataUrl, viaStorage: false, reason: err.message || 'Exception' };
+    }
+}
+
+
+// ==================== PUSH NOTIFICATION & ANDROID BRIDGE ====================
+let _rtNotifBaseline = {
+    infoMaxId: null,
+    pengaduanMaxId: null,
+    pendingKasCount: null,
+    pendingKegiatanCount: null
+};
+
+async function registerAndroidDeviceToken() {
+    try {
+        if (!window.AndroidNative || typeof window.AndroidNative.getFcmToken !== 'function') return;
+        const token = window.AndroidNative.getFcmToken();
+        if (!token) return;
+
+        const client = initSupabaseClient();
+        if (!client) return;
+
+        const user = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : null;
+        await client.from('device_tokens').upsert({
+            fcm_token: token,
+            user_id: user ? user.id : null,
+            username: user ? user.username : 'guest',
+            role: user ? user.role : 'warga',
+            platform: 'android',
+            updated_at: new Date().toISOString()
+        }, { onConflict: 'fcm_token' });
+    } catch (e) {
+        console.warn('Skip registerAndroidDeviceToken:', e.message || e);
+    }
+}
+
+function checkAndTriggerAndroidAlerts() {
+    if (!window.AndroidNative || typeof window.AndroidNative.showNativeNotification !== 'function') return;
+
+    const infoList = Array.isArray(dataInformasi) ? dataInformasi : [];
+    const maxInfoId = infoList.reduce((m, item) => Math.max(m, Number(item.id) || 0), 0);
+    if (_rtNotifBaseline.infoMaxId === null) {
+        _rtNotifBaseline.infoMaxId = maxInfoId;
+    } else if (maxInfoId > _rtNotifBaseline.infoMaxId) {
+        const newest = infoList.find(item => (Number(item.id) || 0) === maxInfoId);
+        _rtNotifBaseline.infoMaxId = maxInfoId;
+        window.AndroidNative.showNativeNotification(
+            'Info Terbaru RT 02',
+            newest ? newest.judul : 'Ada pengumuman/informasi baru.',
+            'informasi'
+        );
+    }
+
+    const aduList = Array.isArray(dataPengaduan) ? dataPengaduan : [];
+    const maxAduId = aduList.reduce((m, item) => Math.max(m, Number(item.id) || 0), 0);
+    if (_rtNotifBaseline.pengaduanMaxId === null) {
+        _rtNotifBaseline.pengaduanMaxId = maxAduId;
+    } else if (maxAduId > _rtNotifBaseline.pengaduanMaxId) {
+        const newestAdu = aduList.find(item => (Number(item.id) || 0) === maxAduId);
+        _rtNotifBaseline.pengaduanMaxId = maxAduId;
+        window.AndroidNative.showNativeNotification(
+            'Laporan / Pengaduan Baru',
+            newestAdu ? `${newestAdu.pelapor}: ${newestAdu.subjek}` : 'Ada laporan baru dari warga.',
+            'pengaduan'
+        );
+    }
+
+    const role = (typeof currentUser !== 'undefined' && currentUser) ? String(currentUser.role || '').toLowerCase() : '';
+    if (role === 'ketua' || role === 'admin') {
+        const pendingKas = (Array.isArray(jurnalKas) ? jurnalKas : []).filter(t => String(t.status || '').toLowerCase() === 'pending').length;
+        if (_rtNotifBaseline.pendingKasCount === null) {
+            _rtNotifBaseline.pendingKasCount = pendingKas;
+        } else if (pendingKas > _rtNotifBaseline.pendingKasCount) {
+            window.AndroidNative.showNativeNotification(
+                'Persetujuan Kas Diperlukan',
+                `Ada ${pendingKas} transaksi kas menunggu persetujuan Anda.`,
+                'keuangan'
+            );
+        }
+        _rtNotifBaseline.pendingKasCount = pendingKas;
+    }
+}
+
+
+// ==================== AUTOMATIC BACKUP & GOOGLE DRIVE SYNC SYSTEM (v95) ====================
+const RT_AUTOBACKUP_PREFS_KEY = 'rt02_autobackup_config_v1';
+const RT_AUTOBACKUP_SNAP_PREFIX = 'rt02_autobackup_snap_';
+const RT_AUTOBACKUP_MAX_SNAPS = 7;
+
+let _rtAutoBackupDebounceTimer = null;
+let _rtAutoBackupIntervalTimer = null;
+
+function normalizeIntervalHours(rawVal) {
+    const parsed = parseFloat(String(rawVal ?? '').replace(',', '.'));
+    if (!Number.isFinite(parsed) || parsed <= 0) return 1;
+    return Math.min(168, Math.max(1, Math.round(parsed * 10) / 10));
+}
+
+function normalizeTargetHour24(rawVal) {
+    if (rawVal === null || rawVal === undefined || String(rawVal).trim() === '') return null;
+    const num = parseInt(String(rawVal).trim(), 10);
+    if (!Number.isFinite(num) || num < 0 || num > 23) return null;
+    return num;
+}
+
+function getAutoBackupConfig() {
+    try {
+        const raw = localStorage.getItem(RT_AUTOBACKUP_PREFS_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        let hoursVal = 1;
+        if (parsed.intervalHours !== undefined && parsed.intervalHours !== null && parsed.intervalHours !== '') {
+            hoursVal = normalizeIntervalHours(parsed.intervalHours);
+        } else if (parsed.intervalMinutes !== undefined && parsed.intervalMinutes !== null && parsed.intervalMinutes !== '') {
+            hoursVal = normalizeIntervalHours(Number(parsed.intervalMinutes) / 60);
+        }
+        return {
+            enabled: parsed.enabled !== undefined ? Boolean(parsed.enabled) : true,
+            autoDownloadFile: Boolean(parsed.autoDownloadFile || false),
+            autoSendGdrive: Boolean(parsed.autoSendGdrive || false),
+            gdriveWebhookUrl: String(parsed.gdriveWebhookUrl || '').trim(),
+            intervalHours: hoursVal,
+            scheduledHour24: normalizeTargetHour24(parsed.scheduledHour24),
+            lastScheduledHourRunKey: parsed.lastScheduledHourRunKey || null,
+            lastBackupAt: parsed.lastBackupAt || null,
+            lastGdriveSyncAt: parsed.lastGdriveSyncAt || null,
+            lastGdriveStatus: parsed.lastGdriveStatus || '-',
+            lastTrigger: parsed.lastTrigger || '-',
+            lastItemCount: Number(parsed.lastItemCount) || 0
+        };
+    } catch (e) {
+        return {
+            enabled: true,
+            autoDownloadFile: false,
+            autoSendGdrive: false,
+            gdriveWebhookUrl: '',
+            intervalHours: 1,
+            scheduledHour24: null,
+            lastScheduledHourRunKey: null,
+            lastBackupAt: null,
+            lastGdriveSyncAt: null,
+            lastGdriveStatus: '-',
+            lastTrigger: '-',
+            lastItemCount: 0
+        };
+    }
+}
+
+function saveAutoBackupConfig(cfg) {
+    try {
+        localStorage.setItem(RT_AUTOBACKUP_PREFS_KEY, JSON.stringify(cfg));
+    } catch (e) {}
+}
+
+function buildRtBackupPayload(triggerReason = 'auto') {
+    const safeGet = (key, fallback) => {
+        try {
+            const v = localStorage.getItem(key);
+            return v ? JSON.parse(v) : fallback;
+        } catch (e) {
+            return fallback;
+        }
+    };
+
+    const payload = {
+        app: 'sistem-rt-02',
+        version: 'v105',
+        exportedAt: new Date().toISOString(),
+        trigger: triggerReason,
+        counts: {
+            warga: Array.isArray(typeof dataWarga !== 'undefined' ? dataWarga : null) ? dataWarga.length : 0,
+            kas: Array.isArray(typeof jurnalKas !== 'undefined' ? jurnalKas : null) ? jurnalKas.length : 0,
+            iuran: Array.isArray(typeof dataIuranMatrix !== 'undefined' ? dataIuranMatrix : null) ? dataIuranMatrix.length : 0,
+            arisan: Array.isArray(typeof dataArisanMatrix !== 'undefined' ? dataArisanMatrix : null) ? dataArisanMatrix.length : 0,
+            pengaduan: Array.isArray(typeof dataPengaduan !== 'undefined' ? dataPengaduan : null) ? dataPengaduan.length : 0,
+            informasi: Array.isArray(typeof dataInformasi !== 'undefined' ? dataInformasi : null) ? dataInformasi.length : 0,
+            surat: Array.isArray(typeof dataSuratArchive !== 'undefined' ? dataSuratArchive : null) ? dataSuratArchive.length : 0,
+            users: Array.isArray(typeof dataUsers !== 'undefined' ? dataUsers : null) ? dataUsers.length : 0
+        },
+        datasets: {
+            dataWarga: typeof dataWarga !== 'undefined' ? dataWarga : safeGet('rt_data_warga', []),
+            jurnalKas: typeof jurnalKas !== 'undefined' ? jurnalKas : safeGet('rt_jurnal_kas', []),
+            dataIuranMatrix: typeof dataIuranMatrix !== 'undefined' ? dataIuranMatrix : safeGet('rt_iuran_matrix', []),
+            dataArisanMatrix: typeof dataArisanMatrix !== 'undefined' ? dataArisanMatrix : safeGet('rt_arisan_matrix', []),
+            dataPengaduan: typeof dataPengaduan !== 'undefined' ? dataPengaduan : safeGet('rt_pengaduan', []),
+            dataInformasi: typeof dataInformasi !== 'undefined' ? dataInformasi : safeGet('rt_informasi', []),
+            dataSuratArchive: typeof dataSuratArchive !== 'undefined' ? dataSuratArchive : safeGet('rt_surat_arsip', []),
+            dataUsers: typeof dataUsers !== 'undefined' ? dataUsers : safeGet('rt_data_users', [])
+        }
+    };
+
+    payload.totalRecords = Object.values(payload.counts).reduce((sum, n) => sum + (Number(n) || 0), 0);
+    return payload;
+}
+
+function pruneOldBackupSnapshots() {
+    try {
+        const keys = [];
+        for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith(RT_AUTOBACKUP_SNAP_PREFIX)) {
+                keys.push(k);
+            }
+        }
+        keys.sort();
+        while (keys.length > RT_AUTOBACKUP_MAX_SNAPS) {
+            const oldest = keys.shift();
+            localStorage.removeItem(oldest);
+        }
+    } catch (e) {}
+}
+
+function listRtBackupSnapshots() {
+    const list = [];
+    try {
+        for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith(RT_AUTOBACKUP_SNAP_PREFIX)) {
+                try {
+                    const obj = JSON.parse(localStorage.getItem(k) || 'null');
+                    if (obj && obj.exportedAt) {
+                        list.push({
+                            key: k,
+                            exportedAt: obj.exportedAt,
+                            trigger: obj.trigger || 'auto',
+                            totalRecords: obj.totalRecords || 0,
+                            payload: obj
+                        });
+                    }
+                } catch (e) {}
+            }
+        }
+    } catch (e) {}
+    list.sort((a, b) => b.exportedAt.localeCompare(a.exportedAt));
+    return list;
+}
+
+function downloadBackupJsonFile(payload) {
+    try {
+        const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+        const filename = `backup-sistem-rt02-${stamp}.json`;
+        const jsonStr = JSON.stringify(payload, null, 2);
+
+        if (window.AndroidNative && typeof window.AndroidNative.saveBackupFile === 'function') {
+            window.AndroidNative.saveBackupFile(filename, jsonStr);
+            return filename;
+        }
+
+        const blob = new Blob([jsonStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        return filename;
+    } catch (e) {
+        return null;
+    }
+}
+
+async function sendBackupPayloadToGoogleDrive(payload, showFeedback = true) {
+    const cfg = getAutoBackupConfig();
+    const webhookUrl = String(cfg.gdriveWebhookUrl || '').trim();
+    if (!webhookUrl) {
+        if (showFeedback && typeof showToast === 'function') {
+            showToast('Masukkan URL Web App Google Apps Script terlebih dahulu.', 'error');
+        }
+        return false;
+    }
+
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    const filename = `backup-sistem-rt02-${stamp}.json`;
+    const bodyStr = JSON.stringify({
+        filename: filename,
+        data: payload
+    });
+
+    try {
+        // Use text/plain to avoid CORS preflight block on Google Apps Script Web App
+        await fetch(webhookUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: {
+                'Content-Type': 'text/plain;charset=utf-8'
+            },
+            body: bodyStr
+        });
+
+        const latestCfg = getAutoBackupConfig();
+        latestCfg.lastGdriveSyncAt = new Date().toISOString();
+        latestCfg.lastGdriveStatus = `Terkirim (${filename})`;
+        saveAutoBackupConfig(latestCfg);
+
+        if (showFeedback && typeof showToast === 'function') {
+            showToast(`Backup dikirim ke Google Drive (${filename})`, 'success');
+        }
+        if (typeof renderAutoBackupStatusUI === 'function') {
+            renderAutoBackupStatusUI();
+        }
+        return true;
+    } catch (err) {
+        const latestCfg = getAutoBackupConfig();
+        latestCfg.lastGdriveStatus = 'Gagal mengirim ke Google Drive';
+        saveAutoBackupConfig(latestCfg);
+
+        if (showFeedback && typeof showToast === 'function') {
+            showToast('Gagal mengirim backup ke Google Drive. Periksa URL Web App.', 'error');
+        }
+        if (typeof renderAutoBackupStatusUI === 'function') {
+            renderAutoBackupStatusUI();
+        }
+        return false;
+    }
+}
+
+async function sendLatestBackupToGoogleDriveNow() {
+    const inputEl = document.getElementById('gdrive-webhook-url-input');
+    if (inputEl) {
+        const cfg = getAutoBackupConfig();
+        cfg.gdriveWebhookUrl = inputEl.value.trim();
+        saveAutoBackupConfig(cfg);
+    }
+    const payload = buildRtBackupPayload('manual-gdrive');
+    await sendBackupPayloadToGoogleDrive(payload, true);
+}
+
+function saveGdriveWebhookFromUI() {
+    const inputEl = document.getElementById('gdrive-webhook-url-input');
+    if (!inputEl) return;
+    const cfg = getAutoBackupConfig();
+    cfg.gdriveWebhookUrl = inputEl.value.trim();
+    saveAutoBackupConfig(cfg);
+    if (typeof showToast === 'function') {
+        showToast(cfg.gdriveWebhookUrl ? 'URL Google Drive Web App disimpan.' : 'URL Google Drive dikosongkan.', 'success');
+    }
+    renderAutoBackupStatusUI();
+}
+
+function toggleAutoSendGdrive(checked) {
+    const cfg = getAutoBackupConfig();
+    cfg.autoSendGdrive = Boolean(checked);
+    saveAutoBackupConfig(cfg);
+}
+
+function runAutoBackupNow(triggerReason = 'manual', forceDownload = false) {
+    const cfg = getAutoBackupConfig();
+    if (!cfg.enabled && triggerReason !== 'manual') return null;
+
+    const payload = buildRtBackupPayload(triggerReason);
+    const tsCompact = payload.exportedAt.replace(/[:.]/g, '-');
+    const snapKey = `${RT_AUTOBACKUP_SNAP_PREFIX}${tsCompact}`;
+
+    try {
+        localStorage.setItem(snapKey, JSON.stringify(payload));
+        pruneOldBackupSnapshots();
+    } catch (e) {
+        console.warn('Backup snapshot warning:', e);
+    }
+
+    cfg.lastBackupAt = payload.exportedAt;
+    cfg.lastTrigger = triggerReason;
+    cfg.lastItemCount = payload.totalRecords;
+    saveAutoBackupConfig(cfg);
+
+    if (cfg.autoDownloadFile) {
+        downloadBackupJsonFile(payload);
+    }
+
+    if (cfg.autoSendGdrive && cfg.gdriveWebhookUrl) {
+        sendBackupPayloadToGoogleDrive(payload, triggerReason === 'manual');
+    }
+
+    if (typeof renderAutoBackupStatusUI === 'function') {
+        renderAutoBackupStatusUI();
+    }
+    return payload;
+}
+
+function scheduleAutoBackupDebounced(reason = 'data-change') {
+    const cfg = getAutoBackupConfig();
+    if (!cfg.enabled) return;
+    if (_rtAutoBackupDebounceTimer) {
+        clearTimeout(_rtAutoBackupDebounceTimer);
+    }
+    _rtAutoBackupDebounceTimer = setTimeout(() => {
+        runAutoBackupNow(reason, false);
+    }, 2500);
+}
+
+function restoreBackupSnapshotByKey(snapKey) {
+    try {
+        const raw = localStorage.getItem(snapKey);
+        if (!raw) return false;
+        const snap = JSON.parse(raw);
+        const ds = snap && snap.datasets ? snap.datasets : {};
+
+        if (Array.isArray(ds.dataWarga) && typeof dataWarga !== 'undefined') dataWarga = ds.dataWarga;
+        if (Array.isArray(ds.jurnalKas) && typeof jurnalKas !== 'undefined') jurnalKas = ds.jurnalKas;
+        if (Array.isArray(ds.dataIuranMatrix) && typeof dataIuranMatrix !== 'undefined') dataIuranMatrix = ds.dataIuranMatrix;
+        if (Array.isArray(ds.dataArisanMatrix) && typeof dataArisanMatrix !== 'undefined') dataArisanMatrix = ds.dataArisanMatrix;
+        if (Array.isArray(ds.dataPengaduan) && typeof dataPengaduan !== 'undefined') dataPengaduan = ds.dataPengaduan;
+        if (Array.isArray(ds.dataInformasi) && typeof dataInformasi !== 'undefined') dataInformasi = ds.dataInformasi;
+        if (Array.isArray(ds.dataSuratArchive) && typeof dataSuratArchive !== 'undefined') dataSuratArchive = ds.dataSuratArchive;
+        if (Array.isArray(ds.dataUsers) && typeof dataUsers !== 'undefined') dataUsers = ds.dataUsers;
+
+        try {
+            if (typeof saveAllData === 'function') saveAllData();
+        } catch (e) {}
+
+        if (typeof renderAllViews === 'function') {
+            renderAllViews();
+        }
+        if (typeof showToast === 'function') {
+            showToast('Data berhasil dipulihkan dari snapshot backup.', 'success');
+        }
+        if (typeof renderAutoBackupStatusUI === 'function') {
+            renderAutoBackupStatusUI();
+        }
+        return true;
+    } catch (e) {
+        if (typeof showToast === 'function') {
+            showToast('Gagal memulihkan data backup.', 'error');
+        }
+        return false;
+    }
+}
+
+function renderAutoBackupStatusUI() {
+    const container = document.getElementById('autobackup-panel-container');
+    if (!container) return;
+
+    const cfg = getAutoBackupConfig();
+    const snaps = listRtBackupSnapshots();
+    const lastTimeText = cfg.lastBackupAt
+        ? new Date(cfg.lastBackupAt).toLocaleString('id-ID')
+        : 'Belum ada backup';
+    const lastGdriveText = cfg.lastGdriveSyncAt
+        ? `${new Date(cfg.lastGdriveSyncAt).toLocaleString('id-ID')} (${cfg.lastGdriveStatus})`
+        : 'Belum pernah dikirim';
+
+    const rowsHtml = snaps.length
+        ? snaps.map((s, idx) => {
+            const dt = new Date(s.exportedAt).toLocaleString('id-ID');
+            return `
+                <div class="flex flex-wrap items-center justify-between gap-2 py-2 px-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs">
+                    <div class="min-w-0">
+                        <p class="font-bold text-slate-800">${idx === 0 ? 'Terbaru • ' : ''}${dt}</p>
+                        <p class="text-slate-500">Pemicu: ${s.trigger} • ${s.totalRecords} total data</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="restoreBackupSnapshotByKey('${s.key}')" class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-semibold">Pulihkan</button>
+                        <button type="button" onclick="downloadSnapshotByKey('${s.key}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Unduh JSON</button>
+                    </div>
+                </div>
+            `;
+        }).join('')
+        : '<p class="text-xs text-slate-500">Belum ada snapshot tersimpan.</p>';
+
+    container.innerHTML = `
+        <div class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h3 class="text-sm font-extrabold text-slate-900">Backup Otomatis Data RT 02</h3>
+                    <p class="text-xs text-slate-500">Terakhir Lokal: <span class="font-semibold text-slate-700">${lastTimeText}</span> (${cfg.lastItemCount} data)</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="toggleAutoBackupEnabled()" class="px-3 py-1.5 rounded-xl text-xs font-bold ${cfg.enabled ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-slate-200 text-slate-700'}">
+                        ${cfg.enabled ? 'Aktif' : 'Nonaktif'}
+                    </button>
+                    <button type="button" onclick="runAutoBackupNow('manual', false)" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white">
+                        Backup Sekarang
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
+                <label class="inline-flex items-center gap-2 cursor-pointer text-slate-700 font-medium">
+                    <input type="checkbox" ${cfg.autoDownloadFile ? 'checked' : ''} onchange="toggleAutoDownloadFile(this.checked)" class="rounded border-slate-300 text-sky-600">
+                    <span>Otomatis unduh file JSON ke perangkat saat backup</span>
+                </label>
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex items-center gap-1.5">
+                        <label for="autobackup-interval-input" class="text-slate-600 font-medium">Interval (jam):</label>
+                        <input
+                            type="number"
+                            id="autobackup-interval-input"
+                            min="1"
+                            max="168"
+                            step="0.5"
+                            value="${Number(cfg.intervalHours) || 1}"
+                            onkeydown="if(event.key==='Enter'){event.preventDefault();applyManualBackupInterval();}"
+                            class="w-20 px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-slate-900 font-bold text-center outline-none focus:ring-2 focus:ring-sky-500"
+                        >
+                        <button
+                            type="button"
+                            onclick="applyManualBackupInterval()"
+                            class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-bold transition"
+                        >
+                            Set
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <label for="autobackup-target-hour-select" class="text-slate-600 font-medium">Jam khusus:</label>
+                        <select
+                            id="autobackup-target-hour-select"
+                            onchange="changeScheduledBackupHour(this.value)"
+                            class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-slate-900 font-semibold outline-none focus:ring-2 focus:ring-sky-500"
+                        >
+                            <option value="" ${cfg.scheduledHour24 === null ? 'selected' : ''}>Setiap ${Number(cfg.intervalHours) || 1} jam</option>
+                            ${Array.from({ length: 24 }, (_, h) => {
+                                const hh = String(h).padStart(2, '0');
+                                const sel = cfg.scheduledHour24 === h ? 'selected' : '';
+                                return `<option value="${h}" ${sel}>Pukul ${hh}:00</option>`;
+                            }).join('')}
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Google Drive Cloud Backup Webhook -->
+            <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80 space-y-2.5 text-xs">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <p class="font-extrabold text-emerald-900 flex items-center gap-1.5">
+                        <i class="fa-brands fa-google-drive text-emerald-600"></i>
+                        <span>Sinkronisasi Backup ke Google Drive (Apps Script)</span>
+                    </p>
+                    <span class="text-[11px] text-emerald-800">Status: ${lastGdriveText}</span>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input
+                        type="url"
+                        id="gdrive-webhook-url-input"
+                        value="${cfg.gdriveWebhookUrl.replace(/"/g, '&quot;')}"
+                        placeholder="https://script.google.com/macros/s/.../exec"
+                        class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-emerald-300 bg-white text-slate-800 font-mono text-[11px] outline-none focus:ring-2 focus:ring-emerald-500"
+                    >
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="saveGdriveWebhookFromUI()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold">
+                            Simpan URL
+                        </button>
+                        <button type="button" onclick="sendLatestBackupToGoogleDriveNow()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center gap-1.5">
+                            <i class="fa-solid fa-cloud-arrow-up"></i>
+                            <span>Kirim ke Drive</span>
+                        </button>
+                    </div>
+                </div>
+                <label class="inline-flex items-center gap-2 cursor-pointer text-emerald-900 font-medium">
+                    <input type="checkbox" ${cfg.autoSendGdrive ? 'checked' : ''} onchange="toggleAutoSendGdrive(this.checked)" class="rounded border-emerald-400 text-emerald-600">
+                    <span>Otomatis kirim backup ke Google Drive setiap kali backup berjalan</span>
+                </label>
+            </div>
+
+            <div class="space-y-1.5 pt-1">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Riwayat Snapshot Lokal (Maks. ${RT_AUTOBACKUP_MAX_SNAPS})</p>
+                ${rowsHtml}
+            </div>
+        </div>
+    `;
+}
+
+function downloadSnapshotByKey(snapKey) {
+    try {
+        const raw = localStorage.getItem(snapKey);
+        if (!raw) return;
+        downloadBackupJsonFile(JSON.parse(raw));
+    } catch (e) {}
+}
+
+function toggleAutoBackupEnabled() {
+    const cfg = getAutoBackupConfig();
+    cfg.enabled = !cfg.enabled;
+    saveAutoBackupConfig(cfg);
+    restartAutoBackupTimer();
+    renderAutoBackupStatusUI();
+}
+
+function toggleAutoDownloadFile(checked) {
+    const cfg = getAutoBackupConfig();
+    cfg.autoDownloadFile = Boolean(checked);
+    saveAutoBackupConfig(cfg);
+}
+
+function changeAutoBackupInterval(hours, showFeedback = false) {
+    const cfg = getAutoBackupConfig();
+    const cleanHours = normalizeIntervalHours(hours);
+    cfg.intervalHours = cleanHours;
+    saveAutoBackupConfig(cfg);
+    restartAutoBackupTimer();
+    if (showFeedback && typeof showToast === 'function') {
+        showToast(`Interval backup otomatis diatur ke setiap ${cleanHours} jam.`, 'success');
+    }
+    if (typeof renderAutoBackupStatusUI === 'function') {
+        renderAutoBackupStatusUI();
+    }
+}
+
+function changeScheduledBackupHour(rawHour) {
+    const cfg = getAutoBackupConfig();
+    const hourVal = normalizeTargetHour24(rawHour);
+    cfg.scheduledHour24 = hourVal;
+    cfg.lastScheduledHourRunKey = null;
+    saveAutoBackupConfig(cfg);
+    restartAutoBackupTimer();
+    if (typeof showToast === 'function') {
+        if (hourVal === null) {
+            showToast(`Jadwal backup mengikuti interval setiap ${cfg.intervalHours} jam.`, 'success');
+        } else {
+            const hh = String(hourVal).padStart(2, '0');
+            showToast(`Backup otomatis dijadwalkan aktif setiap pukul ${hh}:00.`, 'success');
+        }
+    }
+    if (typeof renderAutoBackupStatusUI === 'function') {
+        renderAutoBackupStatusUI();
+    }
+}
+
+function applyManualBackupInterval() {
+    const inputEl = document.getElementById('autobackup-interval-input');
+    const raw = inputEl ? inputEl.value : 1;
+    changeAutoBackupInterval(raw, true);
+}
+
+function checkScheduledClockHourBackup() {
+    const cfg = getAutoBackupConfig();
+    if (!cfg.enabled || cfg.scheduledHour24 === null) return;
+
+    const now = new Date();
+    const currentHour = now.getHours();
+    const currentMinute = now.getMinutes();
+
+    if (currentHour === cfg.scheduledHour24 && currentMinute >= 0 && currentMinute <= 2) {
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        const hh = String(cfg.scheduledHour24).padStart(2, '0');
+        const runKey = `${y}-${m}-${d}_${hh}`;
+
+        if (cfg.lastScheduledHourRunKey !== runKey) {
+            cfg.lastScheduledHourRunKey = runKey;
+            saveAutoBackupConfig(cfg);
+            runAutoBackupNow(`jam-${hh}:00`, false);
+        }
+    }
+}
+
+function restartAutoBackupTimer() {
+    if (_rtAutoBackupIntervalTimer) {
+        clearInterval(_rtAutoBackupIntervalTimer);
+        _rtAutoBackupIntervalTimer = null;
+    }
+    const cfg = getAutoBackupConfig();
+    if (!cfg.enabled) return;
+
+    // Always run a lightweight check every 30 seconds for exact clock-hour schedule ("Jam khusus")
+    const hours = normalizeIntervalHours(cfg.intervalHours);
+    const intervalMs = hours * 60 * 60 * 1000;
+    let elapsedMs = 0;
+    const tickMs = 30 * 1000;
+
+    checkScheduledClockHourBackup();
+
+    _rtAutoBackupIntervalTimer = setInterval(() => {
+        const latest = getAutoBackupConfig();
+        if (!latest.enabled) return;
+
+        checkScheduledClockHourBackup();
+
+        if (latest.scheduledHour24 === null) {
+            elapsedMs += tickMs;
+            if (elapsedMs >= intervalMs) {
+                elapsedMs = 0;
+                runAutoBackupNow(`interval-${hours}j`, false);
+            }
+        }
+    }, tickMs);
+}
+
+function initAutoBackupSystem() {
+    const cfg = getAutoBackupConfig();
+    if (cfg.enabled) {
+        runAutoBackupNow('startup', false);
+    }
+    restartAutoBackupTimer();
+
+    if (typeof window.pushToSupabase === 'function' && !window._rtWrappedPushForBackup) {
+        const origPush = window.pushToSupabase;
+        window.pushToSupabase = async function (...args) {
+            const res = await origPush.apply(this, args);
+            scheduleAutoBackupDebounced('supabase-sync');
+            return res;
+        };
+        window._rtWrappedPushForBackup = true;
+    }
+
+    window.addEventListener('storage', (ev) => {
+        if (ev && ev.key && !ev.key.startsWith(RT_AUTOBACKUP_SNAP_PREFIX) && ev.key !== RT_AUTOBACKUP_PREFS_KEY) {
+            scheduleAutoBackupDebounced('storage-update');
+        }
+    });
+
+    if (typeof renderAutoBackupStatusUI === 'function') {
+        renderAutoBackupStatusUI();
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    setTimeout(initAutoBackupSystem, 800);
+});
+
+
+async function pushAuditLogsToSupabase(entries) {
+    const client = initSupabaseClient();
+    if (!client || !Array.isArray(entries) || !entries.length) return;
+    try {
+        const rows = entries.filter(Boolean).map(l => ({
+            id: Number(l.id),
+            timestamp_label: String(l.timestamp || ''),
+            actor: String(l.actor || 'Sistem'),
+            action: String(l.action || 'Aktivitas'),
+            detail: String(l.detail || '')
+        }));
+        if (!rows.length) return;
+        const { error } = await client.from('audit_logs').upsert(rows, { onConflict: 'id' });
+        if (error) console.warn('Gagal menyimpan audit log ke Supabase:', error.message || error);
+    } catch (e) {
+        console.warn('Error pushAuditLogsToSupabase:', e);
+    }
+}
+
+async function clearAuditLogsFromSupabase() {
+    const client = initSupabaseClient();
+    if (!client) return;
+    try {
+        const { error } = await client.from('audit_logs').delete().gte('id', 0);
+        if (error) console.warn('Gagal menghapus audit log di Supabase:', error.message || error);
+    } catch (e) {
+        console.warn('Error clearAuditLogsFromSupabase:', e);
     }
 }
