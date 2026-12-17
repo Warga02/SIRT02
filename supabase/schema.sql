@@ -117,6 +117,18 @@ CREATE TABLE IF NOT EXISTS public.kegiatan_laporan (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+
+CREATE TABLE IF NOT EXISTS public.audit_logs (
+    id BIGINT PRIMARY KEY,
+    timestamp_label TEXT NOT NULL,
+    actor TEXT NOT NULL,
+    action TEXT NOT NULL,
+    detail TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_audit_logs_created_at ON public.audit_logs (created_at DESC);
+
 CREATE TABLE IF NOT EXISTS public.app_settings (
     setting_key TEXT PRIMARY KEY,
     setting_value_json JSONB NOT NULL,
@@ -136,7 +148,7 @@ DECLARE
 BEGIN
     FOREACH tbl IN ARRAY ARRAY[
         'users', 'warga', 'jurnal_kas', 'iuran_bulanan', 'arisan_bulanan',
-        'pengaduan', 'informasi', 'surat_arsip', 'kegiatan_laporan', 'app_settings'
+        'pengaduan', 'informasi', 'surat_arsip', 'audit_logs', 'kegiatan_laporan', 'app_settings'
     ]
     LOOP
         EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY;', tbl);
